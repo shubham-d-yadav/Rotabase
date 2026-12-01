@@ -131,13 +131,16 @@ export function LandingPage({
         )}
 
         {/* Section 1: Spacious Hero */}
-        <section className="max-w-[1140px] mx-auto px-6 pt-16 pb-20 sm:pt-24 sm:pb-28">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-6 animate-fade-up">
-              <h1 className="text-[42px] sm:text-[56px] font-bold leading-[1.08] tracking-tight text-[#202522]">
-                Smart roster scheduling,{" "}
-                <span className="text-[#176B60]">without blind spots.</span>
-              </h1>
+        <section className="relative overflow-hidden bg-[radial-gradient(ellipse_85%_65%_at_78%_28%,rgba(23,107,96,0.09),transparent_65%),radial-gradient(ellipse_60%_50%_at_12%_82%,rgba(42,123,79,0.06),transparent_70%)]">
+          <div className="max-w-[1140px] mx-auto px-6 pt-16 pb-20 sm:pt-24 sm:pb-28">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+              <div className="lg:col-span-6 animate-fade-up">
+                <h1 className="text-[42px] sm:text-[56px] font-bold leading-[1.08] tracking-tight text-[#202522]">
+                  Smart roster scheduling,{" "}
+                  <span className="bg-gradient-to-r from-[#176B60] via-[#1C8274] to-[#2A7B4F] bg-clip-text text-transparent">
+                    without blind spots.
+                  </span>
+                </h1>
               <p className="mt-6 text-[18px] sm:text-[19px] leading-[1.65] text-[#5A635E] max-w-lg">
                 Plan, validate, and manage monthly schedules across 32 employees
                 and 20 D2C brands—catching coverage gaps and capacity limits
@@ -190,6 +193,7 @@ export function LandingPage({
                 <span className="text-[#202522] font-medium">{item.label}</span>
               </div>
             ))}
+            </div>
           </div>
         </section>
 
@@ -326,11 +330,13 @@ export function LandingPage({
         {/* Section 3: Dark Contrast Signal Band (Gridwise-inspired) */}
         <section className="max-w-[1140px] mx-auto px-6 pt-16 sm:pt-20">
           <RevealOnScroll>
-            <div className="rounded-2xl bg-[#161D1A] text-white p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#131A17] via-[#182420] to-[#112A24] border border-white/10 shadow-[0_20px_50px_rgba(19,26,23,0.18)] text-white p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-6">
                 <h2 className="text-[28px] sm:text-[36px] font-bold leading-tight tracking-tight">
                   Catch gaps sooner.{" "}
-                  <span className="text-[#5CD6C0]">Publish with confidence.</span>
+                  <span className="bg-gradient-to-r from-[#5CD6C0] to-[#7AE5A6] bg-clip-text text-transparent">
+                    Publish with confidence.
+                  </span>
                 </h2>
                 <p className="mt-4 text-[16px] leading-relaxed text-white/75 max-w-md">
                   Rotabase continuously checks coverage, capacity caps, and shift
@@ -445,7 +451,7 @@ export function LandingPage({
         {/* Section 4: Minimal Bottom CTA */}
         <section className="max-w-[1140px] mx-auto px-6 pb-20">
           <RevealOnScroll>
-            <div className="rounded-2xl bg-[#176B60] text-white p-8 sm:p-12 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="rounded-2xl bg-gradient-to-r from-[#176B60] via-[#145E54] to-[#0E4A42] shadow-[0_16px_40px_rgba(23,107,96,0.22)] text-white p-8 sm:p-12 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div>
                 <h2 className="text-[26px] sm:text-[32px] font-medium leading-tight">
                   Inspect the live December 2026 roster.
