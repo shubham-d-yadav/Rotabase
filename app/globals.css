@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 :root {
+  --font-main: "Google Sans", "Figtree", sans-serif;
   --paper: #F7F7F4;
   --surface: #FFFFFF;
   --ink: #202522;
@@ -15,6 +16,10 @@
   --info: #345982;
 }
 
+@theme inline {
+  --font-sans: var(--font-main);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -23,11 +28,18 @@ html,
 body {
   background-color: var(--paper);
   color: var(--ink);
-  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  font-family: var(--font-main);
   font-size: 14px;
-  line-height: 1.45;
+  line-height: 1.5;
   margin: 0;
   padding: 0;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
 }
 
 h1,
@@ -35,12 +47,12 @@ h2,
 h3,
 h4,
 .font-heading {
-  font-family: var(--font-heading), var(--font-sans), system-ui, sans-serif;
+  font-family: var(--font-main);
   letter-spacing: -0.01em;
 }
 
 .font-mono-data {
-  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-main);
   font-variant-numeric: tabular-nums;
 }
 
