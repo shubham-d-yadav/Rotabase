@@ -315,7 +315,7 @@ export function LandingPage({
               </div>
             </div>
 
-            {/* Framed Console Card + Restrained Floating Callouts */}
+            {/* Framed Editorial Hero Photo + Restrained Floating Callouts */}
             <div className="lg:col-span-6 relative py-4 animate-fade-up animate-delay-1">
               {/* Top-Right Floating Callout */}
               <div className="hidden sm:flex items-center gap-2.5 px-3.5 py-2.5 bg-white border border-[#E0E2DC] rounded-[6px] shadow-md absolute -top-2 right-2 z-20 animate-float-slow">
@@ -332,42 +332,20 @@ export function LandingPage({
                 </div>
               </div>
 
-              {/* Center Roster Preview Card */}
-              <div className="surface-card p-4 sm:p-5 relative z-10">
-                <div className="flex items-center justify-between border-b border-[#E0E2DC] pb-3 mb-3">
-                  <span className="text-[13px] font-medium text-[#202522]">
-                    December 2026 · Pod Alpha &amp; Delta Snapshot
+              {/* Editorial Photo Card */}
+              <div className="surface-card overflow-hidden relative z-10">
+                <img
+                  src="/hero-ops-desk.jpg"
+                  alt="Minimalist operations command desk"
+                  className="w-full h-[300px] sm:h-[340px] object-cover block"
+                />
+                <div className="px-4 py-3 bg-white border-t border-[#E0E2DC] flex items-center justify-between text-[12px]">
+                  <span className="font-medium text-[#202522]">
+                    December 2026 · Operations Ledger
                   </span>
-                  <span className="text-[11px] font-mono-data text-[#176B60] bg-[#176B60]/10 px-2 py-0.5 rounded-[4px]">
+                  <span className="font-mono-data text-[#176B60]">
                     32 Staff · 20 Brands
                   </span>
-                </div>
-                <div className="space-y-2 text-[12px]">
-                  {PREVIEW_ROWS.slice(0, 3).map((row) => (
-                    <div
-                      key={row.emp}
-                      className="grid grid-cols-12 gap-1.5 items-center p-2 border border-[#E0E2DC] rounded-[4px] bg-white"
-                    >
-                      <div className="col-span-7 min-w-0">
-                        <div className="font-medium text-[#202522] truncate">
-                          {row.emp}
-                        </div>
-                        <div className="text-[11px] text-[#5A635E] truncate">
-                          {row.brand}
-                        </div>
-                      </div>
-                      <div className="col-span-5 grid grid-cols-5 gap-1">
-                        {row.cells.map((cell, idx) => (
-                          <div
-                            key={idx}
-                            className={`h-7 rounded-[3px] border border-[#E0E2DC] font-mono-data flex items-center justify-center ${cell.cls}`}
-                          >
-                            {cell.g}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
                 </div>
               </div>
 
@@ -622,16 +600,36 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* Spreadsheets vs Rotabase Comparison */}
+        {/* Spreadsheets vs Rotabase Comparison + Team Pods Photo */}
         <section id="comparison" className="max-w-[1200px] mx-auto px-4 sm:px-6 py-16 sm:py-20">
           <RevealOnScroll>
-            <div className="max-w-2xl mb-8">
-              <h2 className="text-[28px] sm:text-[36px] font-medium text-[#202522] leading-tight">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center mb-12">
+              <div className="lg:col-span-6">
+                <h2 className="text-[28px] sm:text-[36px] font-medium text-[#202522] leading-tight">
+                  Designed for operational pods, pod leads, and floaters.
+                </h2>
+                <p className="mt-3 text-[16px] leading-relaxed text-[#5A635E]">
+                  80% of D2C brands rely on a single dedicated specialist while
+                  multi-employee accounts share CS, ACC, RET, and NDR coverage.
+                  Rotabase keeps pod leads in control without manual spreadsheet
+                  rebuilds.
+                </p>
+              </div>
+              <div className="lg:col-span-6">
+                <div className="surface-card overflow-hidden">
+                  <img
+                    src="/team-pod-collab.jpg"
+                    alt="Operations team collaborating around a studio table"
+                    className="w-full h-[240px] sm:h-[270px] object-cover block"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="max-w-2xl mb-6">
+              <h3 className="text-[22px] sm:text-[26px] font-medium text-[#202522] leading-tight">
                 Spreadsheets vs. Constraint-Validated Scheduling
-              </h2>
-              <p className="mt-2 text-[16px] text-[#5A635E]">
-                Why manual spreadsheets break once teams scale past 30 employees and 20 brands.
-              </p>
+              </h3>
             </div>
             <div className="surface-card overflow-x-auto">
               <table className="w-full text-[14px] border-collapse">
