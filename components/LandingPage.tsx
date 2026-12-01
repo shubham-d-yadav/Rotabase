@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -8,10 +8,12 @@ import {
   ArrowRight,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
   GitBranch,
   Layers,
   Lock,
   ShieldCheck,
+  TrendingUp,
   Users,
   Zap,
 } from "lucide-react";
@@ -125,6 +127,44 @@ const PREVIEW_ROWS = [
   },
 ];
 
+const COMPARISON = [
+  {
+    aspect: "Brand vs Employee Calendars",
+    manual: "Assumes everyone works the same days",
+    rotabase: "Per-process 365 / DXH / SXH calendars decoupled from employee offs",
+  },
+  {
+    aspect: "Multi-Brand Load & Shifts",
+    manual: "Headcount-only checks cause silent overbooking",
+    rotabase: "Enforces <= 1.0 daily load & non-overlapping distinct shift groups",
+  },
+  {
+    aspect: "Post-Generation Leaves",
+    manual: "Rebuild the entire spreadsheet manually",
+    rotabase: "Change Impact + ranked backups + incremental diff preserving locked cells",
+  },
+  {
+    aspect: "Publishing Safety",
+    manual: "Gaps discovered only after client escalation",
+    rotabase: "Independent validator blocks publish (HTTP 422) on any CRITICAL gap",
+  },
+];
+
+const FAQS = [
+  {
+    q: "How does Rotabase handle single-resource vs multi-employee brands?",
+    a: "Single-resource brands have zero slack on open days, so weekly offs are placed on closed days or covered by an eligible floater within their 1.0 daily load cap. If no backup exists (as with B04 Zest Protein), the validator flags NO_COVER_FOR_WEEKLY_OFF and blocks publishing.",
+  },
+  {
+    q: "Why does the independent validator run separately from the generator?",
+    a: "The generator should never be the sole judge of its own output. Our validator recomputes every hard constraint—demand, eligibility, daily load, shift overlap, weekly offs, and max consecutive days—directly from persisted entries and allocations.",
+  },
+  {
+    q: "Can operations managers add new brands, processes, or rules without code changes?",
+    a: "Yes. Brands, processes, operating calendars, coverage rules, and employee/backup assignments are all stored in PostgreSQL and configurable directly from the Brands & Processes and Team workspaces.",
+  },
+];
+
 type ShowcaseTab = "roster" | "conflicts" | "impact";
 
 export function LandingPage({
@@ -136,9 +176,21 @@ export function LandingPage({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showcaseTab, setShowcaseTab] = useState<ShowcaseTab>("roster");
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [scrollPct, setScrollPct] = useState(0);
   const [activeNote, setActiveNote] = useState(
-    "Click or hover any cell to inspect how Rotabase validates capacity, calendars, and gaps."
+    "Hover or click any cell to inspect how Rotabase validates capacity, calendars, and gaps."
   );
+
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const total = doc.scrollHeight - doc.clientHeight;
+      setScrollPct(total > 0 ? Math.min(100, Math.round((window.scrollY / total) * 100)) : 0);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   async function handleViewerDemo() {
     setLoading(true);
@@ -164,8 +216,12 @@ export function LandingPage({
 
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#202522] flex flex-col">
-      {/* Top Navbar */}
+      {/* Top Navbar with Smooth Scroll Progress */}
       <header className="bg-white/95 backdrop-blur-[2px] border-b border-[#E0E2DC] sticky top-0 z-30">
+        <div
+          className="h-[2px] bg-[#176B60] transition-all duration-150"
+          style={{ width: `${scrollPct}%` }}
+        />
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <img
@@ -185,8 +241,14 @@ export function LandingPage({
             <a href="#capabilities" className="hover:text-[#202522] transition-colors">
               Capabilities
             </a>
+            <a href="#comparison" className="hover:text-[#202522] transition-colors">
+              Why Rotabase
+            </a>
             <a href="#engine" className="hover:text-[#202522] transition-colors">
               Engine
+            </a>
+            <a href="#faq" className="hover:text-[#202522] transition-colors">
+              FAQ
             </a>
           </nav>
 
@@ -216,44 +278,118 @@ export function LandingPage({
           </div>
         )}
 
-        {/* Editorial Hero */}
-        <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-16 pb-14 sm:pt-24 sm:pb-20">
-          <div className="max-w-3xl animate-fade-up">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-white border border-[#E0E2DC] rounded-[4px] text-[12px] font-medium text-[#176B60] mb-6">
-              <span className="w-2 h-2 rounded-full bg-[#2A7B4F] animate-pulse" />
-              Workforce Scheduling &amp; Coverage Ledger
+        {/* Hero Section with Floating Metric Callouts */}
+        <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-14 pb-16 sm:pt-20 sm:pb-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 animate-fade-up">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-white border border-[#E0E2DC] rounded-[4px] text-[12px] font-medium text-[#176B60] mb-6">
+                <span className="w-2 h-2 rounded-full bg-[#2A7B4F] animate-pulse" />
+                Workforce Scheduling &amp; Coverage Ledger
+              </div>
+
+              <h1 className="text-[40px] sm:text-[54px] font-bold leading-[1.06] tracking-tight text-[#202522]">
+                Rosters that prove coverage before you publish.
+              </h1>
+
+              <p className="mt-5 text-[18px] leading-[1.6] text-[#5A635E] max-w-xl">
+                Built for multi-brand D2C operations teams. Separate client
+                operating calendars from employee schedules, catch capacity
+                breaches automatically, and resolve leave impact in seconds.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-3">
+                <Link href="/login">
+                  <Button className="px-5 py-2.5 text-[15px] min-h-[44px]">
+                    Open Operations Workspace
+                    <ArrowRight className="w-4 h-4" />
+                  </Button>
+                </Link>
+                <Button
+                  variant="secondary"
+                  loading={loading}
+                  onClick={handleViewerDemo}
+                  className="px-5 py-2.5 text-[15px] min-h-[44px]"
+                >
+                  Explore Read-Only Viewer
+                </Button>
+              </div>
             </div>
 
-            <h1 className="text-[42px] sm:text-[60px] font-bold leading-[1.06] tracking-tight text-[#202522]">
-              Rosters that prove coverage before you publish.
-            </h1>
+            {/* Framed Console Card + Restrained Floating Callouts */}
+            <div className="lg:col-span-6 relative py-4 animate-fade-up animate-delay-1">
+              {/* Top-Right Floating Callout */}
+              <div className="hidden sm:flex items-center gap-2.5 px-3.5 py-2.5 bg-white border border-[#E0E2DC] rounded-[6px] shadow-md absolute -top-2 right-2 z-20 animate-float-slow">
+                <div className="w-7 h-7 rounded-[4px] bg-[#2A7B4F]/10 text-[#2A7B4F] flex items-center justify-center">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-[12px] font-medium text-[#202522]">
+                    Coverage Validated
+                  </div>
+                  <div className="text-[11px] font-mono-data text-[#2A7B4F]">
+                    100% Rule Checked
+                  </div>
+                </div>
+              </div>
 
-            <p className="mt-6 text-[18px] sm:text-[20px] leading-[1.6] text-[#5A635E] max-w-2xl">
-              Built for multi-brand D2C operations teams. Separate client
-              operating calendars from employee schedules, catch capacity
-              breaches automatically, and resolve leave impact in seconds.
-            </p>
+              {/* Center Roster Preview Card */}
+              <div className="surface-card p-4 sm:p-5 relative z-10">
+                <div className="flex items-center justify-between border-b border-[#E0E2DC] pb-3 mb-3">
+                  <span className="text-[13px] font-medium text-[#202522]">
+                    December 2026 · Pod Alpha &amp; Delta Snapshot
+                  </span>
+                  <span className="text-[11px] font-mono-data text-[#176B60] bg-[#176B60]/10 px-2 py-0.5 rounded-[4px]">
+                    32 Staff · 20 Brands
+                  </span>
+                </div>
+                <div className="space-y-2 text-[12px]">
+                  {PREVIEW_ROWS.slice(0, 3).map((row) => (
+                    <div
+                      key={row.emp}
+                      className="grid grid-cols-12 gap-1.5 items-center p-2 border border-[#E0E2DC] rounded-[4px] bg-white"
+                    >
+                      <div className="col-span-7 min-w-0">
+                        <div className="font-medium text-[#202522] truncate">
+                          {row.emp}
+                        </div>
+                        <div className="text-[11px] text-[#5A635E] truncate">
+                          {row.brand}
+                        </div>
+                      </div>
+                      <div className="col-span-5 grid grid-cols-5 gap-1">
+                        {row.cells.map((cell, idx) => (
+                          <div
+                            key={idx}
+                            className={`h-7 rounded-[3px] border border-[#E0E2DC] font-mono-data flex items-center justify-center ${cell.cls}`}
+                          >
+                            {cell.g}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/login">
-                <Button className="px-5 py-2.5 text-[15px] min-h-[44px]">
-                  Open Operations Workspace
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
-              <Button
-                variant="secondary"
-                loading={loading}
-                onClick={handleViewerDemo}
-                className="px-5 py-2.5 text-[15px] min-h-[44px]"
-              >
-                Explore Read-Only Viewer
-              </Button>
+              {/* Bottom-Left Floating Callout */}
+              <div className="hidden sm:flex items-center gap-2.5 px-3.5 py-2.5 bg-white border border-[#E0E2DC] rounded-[6px] shadow-md absolute -bottom-2 left-2 z-20 animate-float-delayed">
+                <div className="w-7 h-7 rounded-[4px] bg-[#B83227]/10 text-[#B83227] flex items-center justify-center">
+                  <Lock className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-[12px] font-medium text-[#202522]">
+                    Zero Silent Failures
+                  </div>
+                  <div className="text-[11px] font-mono-data text-[#5A635E]">
+                    HTTP 422 Publish Gate
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
           {/* Operational Metrics Strip */}
-          <div className="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-up animate-delay-1">
+          <div className="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-up animate-delay-2">
             {[
               { value: "32", label: "Active Employees", sub: "24 core · 4 floaters · 4 leads" },
               { value: "20", label: "D2C Brands", sub: "80% single-resource · 20% multi-staff" },
@@ -273,13 +409,12 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* Interactive 3-Tab Product Showcase (Linear / Deputy pattern) */}
+        {/* Interactive 3-Tab Product Showcase */}
         <section id="showcase" className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-20">
           <RevealOnScroll>
             <div className="surface-card overflow-hidden">
-              {/* Window Chrome + Tabs */}
               <div className="bg-[#F7F7F4] border-b border-[#E0E2DC] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
                       { id: "roster", label: "1. Monthly Roster Grid" },
@@ -306,13 +441,12 @@ export function LandingPage({
                 </span>
               </div>
 
-              {/* Tab Content */}
               <div className="p-5 sm:p-6 bg-white">
                 {showcaseTab === "roster" && (
                   <div className="space-y-3 animate-fade-up">
                     <div className="grid grid-cols-12 gap-2 text-[12px] text-[#5A635E] font-medium px-2">
                       <div className="col-span-7">Employee / Brand Assignment</div>
-                      <div className="col-span-5 grid grid-cols-5 text-center">
+                      <div className="col-span-5 grid grid-cols-5 text-center font-mono-data">
                         <span>Tue</span>
                         <span>Sat</span>
                         <span>Mon</span>
@@ -340,7 +474,7 @@ export function LandingPage({
                               type="button"
                               onMouseEnter={() => setActiveNote(cell.note)}
                               onClick={() => setActiveNote(cell.note)}
-                              className={`h-8 rounded-[4px] border border-[#E0E2DC] font-semibold text-[13px] flex items-center justify-center cursor-pointer hover:border-[#176B60] transition-colors ${cell.cls}`}
+                              className={`h-8 rounded-[4px] border border-[#E0E2DC] font-mono-data text-[13px] flex items-center justify-center cursor-pointer hover:border-[#176B60] transition-colors ${cell.cls}`}
                             >
                               {cell.g}
                             </button>
@@ -488,37 +622,110 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* Scheduling Engine Pipeline */}
-        <section id="engine" className="max-w-[1200px] mx-auto px-4 sm:px-6 py-16 sm:py-20">
+        {/* Spreadsheets vs Rotabase Comparison */}
+        <section id="comparison" className="max-w-[1200px] mx-auto px-4 sm:px-6 py-16 sm:py-20">
           <RevealOnScroll>
-            <div className="max-w-2xl mb-10">
+            <div className="max-w-2xl mb-8">
               <h2 className="text-[28px] sm:text-[36px] font-medium text-[#202522] leading-tight">
-                How the deterministic engine &amp; validator work.
+                Spreadsheets vs. Constraint-Validated Scheduling
               </h2>
               <p className="mt-2 text-[16px] text-[#5A635E]">
-                Pure TypeScript scheduling logic decoupled from the database, paired
-                with an independent validator that never trusts generator flags.
+                Why manual spreadsheets break once teams scale past 30 employees and 20 brands.
               </p>
             </div>
+            <div className="surface-card overflow-x-auto">
+              <table className="w-full text-[14px] border-collapse">
+                <thead>
+                  <tr className="bg-[#F7F7F4] border-b border-[#E0E2DC] text-left">
+                    <th className="px-4 py-3 font-semibold">Operational Area</th>
+                    <th className="px-4 py-3 font-semibold text-[#5A635E]">Manual Spreadsheets</th>
+                    <th className="px-4 py-3 font-semibold text-[#176B60]">Rotabase Engine</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {COMPARISON.map((row) => (
+                    <tr key={row.aspect} className="border-b border-[#E0E2DC]/70 last:border-0">
+                      <td className="px-4 py-3 font-medium text-[#202522]">{row.aspect}</td>
+                      <td className="px-4 py-3 text-[#5A635E]">{row.manual}</td>
+                      <td className="px-4 py-3 text-[#202522] font-medium">{row.rotabase}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </RevealOnScroll>
+        </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {PIPELINE.map((item, idx) => (
-              <RevealOnScroll key={item.step} delayMs={idx * 70}>
-                <div className="surface-card p-5 h-full">
-                  <div className="text-[12px] font-bold font-mono-data text-[#176B60] mb-2">
-                    STEP {item.step}
+        {/* Scheduling Engine Pipeline */}
+        <section id="engine" className="bg-white border-y border-[#E0E2DC] py-16 sm:py-20">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+            <RevealOnScroll>
+              <div className="max-w-2xl mb-10">
+                <h2 className="text-[28px] sm:text-[36px] font-medium text-[#202522] leading-tight">
+                  How the deterministic engine &amp; validator work.
+                </h2>
+                <p className="mt-2 text-[16px] text-[#5A635E]">
+                  Pure TypeScript scheduling logic decoupled from the database, paired
+                  with an independent validator that never trusts generator flags.
+                </p>
+              </div>
+            </RevealOnScroll>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {PIPELINE.map((item, idx) => (
+                <RevealOnScroll key={item.step} delayMs={idx * 70}>
+                  <div className="surface-card p-5 h-full">
+                    <div className="text-[12px] font-medium font-mono-data text-[#176B60] mb-2">
+                      STEP {item.step}
+                    </div>
+                    <h3 className="text-[18px] font-medium text-[#202522]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-[14px] leading-relaxed text-[#5A635E]">
+                      {item.detail}
+                    </p>
                   </div>
-                  <h3 className="text-[18px] font-medium text-[#202522]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-[14px] leading-relaxed text-[#5A635E]">
-                    {item.detail}
-                  </p>
-                </div>
-              </RevealOnScroll>
-            ))}
+                </RevealOnScroll>
+              ))}
+            </div>
           </div>
+        </section>
+
+        {/* Interactive FAQ */}
+        <section id="faq" className="max-w-[1200px] mx-auto px-4 sm:px-6 py-16 sm:py-20">
+          <RevealOnScroll>
+            <div className="max-w-2xl mb-8">
+              <h2 className="text-[28px] sm:text-[36px] font-medium text-[#202522] leading-tight">
+                Architecture &amp; Scheduling FAQ
+              </h2>
+            </div>
+            <div className="space-y-3 max-w-3xl">
+              {FAQS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={item.q} className="surface-card overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="w-full px-5 py-4 flex items-center justify-between text-left font-medium text-[15px] text-[#202522] cursor-pointer hover:bg-[#F7F7F4]/50 transition-colors"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown
+                        className={`w-4 h-4 text-[#5A635E] transition-transform duration-200 ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-4 text-[14px] leading-relaxed text-[#5A635E] border-t border-[#E0E2DC]/60 pt-3">
+                        {item.a}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </RevealOnScroll>
         </section>
 
         {/* Clean CTA Band */}
