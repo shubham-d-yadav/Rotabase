@@ -261,7 +261,7 @@ export function LandingPage({
               { value: "0", label: "Silent Invalid Rosters", sub: "Critical conflicts block publish" },
             ].map((stat) => (
               <div key={stat.label} className="surface-card p-5">
-                <div className="text-[32px] font-bold text-[#176B60] font-mono-data leading-none">
+                <div className="text-[32px] font-medium text-[#176B60] font-mono-data leading-none">
                   {stat.value}
                 </div>
                 <div className="mt-2.5 text-[15px] font-medium text-[#202522]">

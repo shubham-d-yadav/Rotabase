@@ -310,7 +310,7 @@ export default function OverviewPage() {
 
             <div className="surface-card p-4">
               <div className="text-[12px] text-[#5A635E]">Required Slot Coverage</div>
-              <div className="mt-1 text-[28px] font-semibold font-mono-data text-[#202522]">
+              <div className="mt-1 text-[28px] font-medium font-mono-data text-[#202522]">
                 {coveragePct}%
               </div>
               <div className="text-[12px] font-mono-data text-[#5A635E] mt-1">
@@ -320,7 +320,7 @@ export default function OverviewPage() {
 
             <div className="surface-card p-4">
               <div className="text-[12px] text-[#5A635E]">Critical Conflicts</div>
-              <div className="mt-1 text-[28px] font-semibold font-mono-data text-[#B83227]">
+              <div className="mt-1 text-[28px] font-medium font-mono-data text-[#B83227]">
                 {criticals.length}
               </div>
               <Link
@@ -333,7 +333,7 @@ export default function OverviewPage() {
 
             <div className="surface-card p-4">
               <div className="text-[12px] text-[#5A635E]">Pending Leaves</div>
-              <div className="mt-1 text-[28px] font-semibold font-mono-data text-[#202522]">
+              <div className="mt-1 text-[28px] font-medium font-mono-data text-[#202522]">
                 {pendingLeaves.length}
               </div>
               <Link
