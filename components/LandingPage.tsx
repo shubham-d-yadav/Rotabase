@@ -135,7 +135,8 @@ export function LandingPage({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6 animate-fade-up">
               <h1 className="text-[42px] sm:text-[56px] font-bold leading-[1.08] tracking-tight text-[#202522]">
-                Smart roster scheduling, without blind spots.
+                Smart roster scheduling,{" "}
+                <span className="text-[#176B60]">without blind spots.</span>
               </h1>
               <p className="mt-6 text-[18px] sm:text-[19px] leading-[1.65] text-[#5A635E] max-w-lg">
                 Plan, validate, and manage monthly schedules across 32 employees
@@ -172,6 +173,23 @@ export function LandingPage({
                 </div>
               </TiltCard>
             </div>
+          </div>
+
+          {/* Clean 01-04 Numbered Strip (Gridwise-inspired) */}
+          <div className="mt-14 pt-6 border-t border-[#E0E2DC] grid grid-cols-2 lg:grid-cols-4 gap-4 text-[13px] animate-fade-up animate-delay-2">
+            {[
+              { n: "01", label: "Calendar separation" },
+              { n: "02", label: "Daily load <= 1.0 cap" },
+              { n: "03", label: "Independent validator" },
+              { n: "04", label: "Instant leave impact" },
+            ].map((item) => (
+              <div key={item.n} className="flex items-center gap-2.5">
+                <span className="font-mono-data text-[#176B60] font-medium">
+                  {item.n}
+                </span>
+                <span className="text-[#202522] font-medium">{item.label}</span>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -305,7 +323,64 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* Section 3: Visual Split — Operations Team */}
+        {/* Section 3: Dark Contrast Signal Band (Gridwise-inspired) */}
+        <section className="max-w-[1140px] mx-auto px-6 pt-16 sm:pt-20">
+          <RevealOnScroll>
+            <div className="rounded-2xl bg-[#161D1A] text-white p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              <div className="lg:col-span-6">
+                <h2 className="text-[28px] sm:text-[36px] font-bold leading-tight tracking-tight">
+                  Catch gaps sooner.{" "}
+                  <span className="text-[#5CD6C0]">Publish with confidence.</span>
+                </h2>
+                <p className="mt-4 text-[16px] leading-relaxed text-white/75 max-w-md">
+                  Rotabase continuously checks coverage, capacity caps, and shift
+                  overlaps—surfacing exact blockers before clients feel them.
+                </p>
+              </div>
+              <div className="lg:col-span-6 space-y-3">
+                {[
+                  {
+                    badge: "CRITICAL",
+                    badgeCls: "bg-[#B83227]/20 text-[#FF8A80]",
+                    title: "B04 Zest Protein · NO_COVER_FOR_WEEKLY_OFF",
+                    sub: "Publish blocked (HTTP 422) until backup E25 is assigned",
+                  },
+                  {
+                    badge: "CAPACITY",
+                    badgeCls: "bg-[#B7791F]/20 text-[#FFD57E]",
+                    title: "B17 Nordwave · E07 Capacity Guard",
+                    sub: "0.80 existing load + 0.40 CS exceeds 1.00 daily cap",
+                  },
+                  {
+                    badge: "VALIDATED",
+                    badgeCls: "bg-[#2A7B4F]/25 text-[#7AE5A6]",
+                    title: "32 Employees · Independent Validator",
+                    sub: "All non-B04 brands 100% covered across Dec 2026",
+                  },
+                ].map((sig) => (
+                  <div
+                    key={sig.title}
+                    className="p-4 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 hover:translate-x-1 transition-all duration-200"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[14px] font-medium text-white">
+                        {sig.title}
+                      </span>
+                      <span
+                        className={`text-[11px] font-mono-data px-2 py-0.5 rounded ${sig.badgeCls}`}
+                      >
+                        {sig.badge}
+                      </span>
+                    </div>
+                    <div className="text-[13px] text-white/65 mt-1">{sig.sub}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </RevealOnScroll>
+        </section>
+
+        {/* Section 4: Visual Split — Operations Team */}
         <section id="teams" className="max-w-[1140px] mx-auto px-6 py-20 sm:py-28">
           <RevealOnScroll>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">

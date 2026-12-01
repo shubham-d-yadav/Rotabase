@@ -26,7 +26,7 @@ test.describe("Rotabase End-to-End & Accessibility", () => {
       })
     ).toBeVisible();
     await page.getByRole("button", { name: /Conflict Guard/i }).click();
-    await expect(page.getByText(/Publish Blocked/i)).toBeVisible();
+    await expect(page.getByText(/Publish Blocked/i).first()).toBeVisible();
 
     // 1. Login
     await page.goto("/login");
