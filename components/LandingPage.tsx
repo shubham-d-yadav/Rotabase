@@ -4,48 +4,50 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowRight,
   CalendarDays,
   CheckCircle2,
   GitBranch,
   Layers,
+  Lock,
   ShieldCheck,
-  Sparkles,
   Users,
   Zap,
 } from "lucide-react";
 import { Button, ErrorBanner } from "@/components/ui";
+import { RevealOnScroll } from "@/components/RevealOnScroll";
 
 const CAPABILITIES = [
   {
     icon: CalendarDays,
     title: "Independent Operating Calendars",
-    desc: "Configure 365-day, daily-except-holidays, or Sundays-and-holidays-off calendars per brand-process—decoupled from individual employee schedules.",
+    desc: "365-day, daily-except-holidays, and Sundays-off rules per brand-process—decoupled from individual employee schedules.",
   },
   {
     icon: ShieldCheck,
     title: "Independent Validator & Publish Gate",
-    desc: "A standalone validator recomputes coverage, weekly-off entitlements, max consecutive days, and shift overlaps from raw allocations. Critical conflicts block publishing.",
+    desc: "Recomputes coverage, weekly offs, consecutive days, and shift overlaps from raw allocations. Critical conflicts block publishing.",
   },
   {
     icon: Layers,
     title: "Capacity & Shift-Group Isolation",
-    desc: "Enforces <= 1.0 daily load across multi-brand allocations while distinguishing shared combined work blocks from conflicting shift groups.",
+    desc: "Enforces <= 1.0 daily load across multi-brand work while distinguishing combined shift groups from overlapping shifts.",
   },
   {
     icon: Zap,
     title: "Change Impact & Backup Ranking",
-    desc: "Simulate leave or availability changes before applying. Ranks eligible floaters and colleagues by remaining capacity and shift compatibility.",
+    desc: "Simulates leave or availability changes before applying. Ranks eligible floaters by remaining capacity and shift compatibility.",
   },
   {
     icon: Users,
     title: "Five Stakeholder Views",
-    desc: "Inspect monthly schedules at Company, Pod, Brand, Process, and Employee levels with an ARIA keyboard-navigable grid and live coverage strip.",
+    desc: "Switch between Company, Pod, Brand, Process, and Employee views with an ARIA keyboard-navigable grid and coverage strip.",
   },
   {
     icon: GitBranch,
     title: "Immutable Versioning & Audit Trail",
-    desc: "Every generation, manual edit, and incremental regeneration creates an immutable child version with before/after diffs and CSV export.",
+    desc: "Every generation, manual edit, and incremental regeneration creates an immutable child version with diffs and CSV export.",
   },
 ];
 
@@ -54,13 +56,13 @@ const PIPELINE = [
     step: "01",
     title: "Resolve Demand",
     detail:
-      "Compute daily open/closed status and minimum staffing per brand-process from calendars, holiday scopes, and date/weekday overrides.",
+      "Compute daily open/closed status and minimum staffing per brand-process from calendars, holiday scopes, and overrides.",
   },
   {
     step: "02",
     title: "Place Weekly Offs",
     detail:
-      "Schedule mandatory weekly offs for most-constrained single-resource owners first, guarding max consecutive working days.",
+      "Schedule mandatory weekly offs for single-resource owners first, guarding max consecutive working days.",
   },
   {
     step: "03",
@@ -104,7 +106,7 @@ const PREVIEW_ROWS = [
     brand: "B17 Nordwave (min 2)",
     cells: [
       { g: "●", cls: "text-[#176B60]", note: "E05 + E06 share CS 365" },
-      { g: "L", cls: "text-[#B7791F] bg-[#B7791F]/12", note: "Leave on Sat 12 Dec: E07 rejected (0.8+0.4 > 1.0 cap)" },
+      { g: "L", cls: "text-[#B7791F] bg-[#B7791F]/12", note: "Leave Sat 12 Dec: E07 rejected (0.8 + 0.4 > 1.0 cap)" },
       { g: "●", cls: "text-[#176B60]", note: "E05: Working" },
       { g: "●", cls: "text-[#176B60]", note: "Fri-Sun min staff 2 met" },
       { g: "●", cls: "text-[#176B60]", note: "25 Dec CS covered" },
@@ -123,6 +125,8 @@ const PREVIEW_ROWS = [
   },
 ];
 
+type ShowcaseTab = "roster" | "conflicts" | "impact";
+
 export function LandingPage({
   onViewerSignedIn,
 }: {
@@ -131,8 +135,9 @@ export function LandingPage({
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showcaseTab, setShowcaseTab] = useState<ShowcaseTab>("roster");
   const [activeNote, setActiveNote] = useState(
-    "Hover or click any cell in the preview to inspect how Rotabase validates capacity, calendars, and gaps."
+    "Click or hover any cell to inspect how Rotabase validates capacity, calendars, and gaps."
   );
 
   async function handleViewerDemo() {
@@ -160,33 +165,28 @@ export function LandingPage({
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#202522] flex flex-col">
       {/* Top Navbar */}
-      <header className="bg-white/95 border-b border-[#E0E2DC] sticky top-0 z-30">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <header className="bg-white/95 backdrop-blur-[2px] border-b border-[#E0E2DC] sticky top-0 z-30">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <img
               src="/rotabase-logo.jpg"
               alt="Rotabase logo"
               className="w-8 h-8 rounded-[4px] border border-[#E0E2DC] object-cover"
             />
-            <div>
-              <span className="text-[17px] font-bold tracking-tight text-[#202522]">
-                Rotabase
-              </span>
-              <span className="hidden sm:inline-block ml-2 text-[11px] uppercase tracking-wider text-[#5A635E] border border-[#E0E2DC] px-1.5 py-0.5 rounded-[4px]">
-                Workforce Ops
-              </span>
-            </div>
+            <span className="text-[17px] font-bold tracking-tight text-[#202522]">
+              Rotabase
+            </span>
           </div>
 
-          <nav className="hidden md:flex items-center gap-6 text-[15px] text-[#5A635E]">
+          <nav className="hidden md:flex items-center gap-7 text-[14px] font-medium text-[#5A635E]">
+            <a href="#showcase" className="hover:text-[#202522] transition-colors">
+              Product
+            </a>
             <a href="#capabilities" className="hover:text-[#202522] transition-colors">
               Capabilities
             </a>
             <a href="#engine" className="hover:text-[#202522] transition-colors">
-              Scheduling Engine
-            </a>
-            <a href="#dataset" className="hover:text-[#202522] transition-colors">
-              Operational Model
+              Engine
             </a>
           </nav>
 
@@ -195,14 +195,14 @@ export function LandingPage({
               variant="secondary"
               loading={loading}
               onClick={handleViewerDemo}
-              className="text-[14px]"
+              className="text-[13px]"
             >
               Read-Only Demo
             </Button>
             <Link href="/login">
-              <Button className="text-[14px]">
+              <Button className="text-[13px]">
                 Sign In
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-3.5 h-3.5" />
               </Button>
             </Link>
           </div>
@@ -211,129 +211,60 @@ export function LandingPage({
 
       <main className="flex-1">
         {error && (
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-4">
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-4">
             <ErrorBanner message={error} />
           </div>
         )}
 
-        {/* Hero Section + Live Interactive Grid Preview */}
-        <section className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-12 pb-12 sm:pt-16 sm:pb-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-            <div className="lg:col-span-7 animate-fade-up">
-              <div className="inline-flex items-center gap-2 px-3 py-1 bg-white border border-[#E0E2DC] rounded-[4px] text-[13px] font-medium text-[#176B60] mb-5">
-                <span className="w-2 h-2 rounded-full bg-[#2A7B4F] animate-pulse" />
-                Deterministic Roster Engine &amp; Independent Coverage Validator
-              </div>
-
-              <h1 className="text-[40px] sm:text-[54px] font-bold leading-[1.08] tracking-tight text-[#202522]">
-                Workforce scheduling built for multi-brand D2C operations.
-              </h1>
-
-              <p className="mt-5 text-[18px] sm:text-[19px] leading-[1.6] text-[#5A635E] max-w-2xl">
-                Plan, generate, validate, and manage monthly rosters across
-                brands, processes, and operational pods—separating client
-                operating calendars from employee availability so coverage gaps
-                are never hidden.
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link href="/login">
-                  <Button className="px-5 py-2.5 text-[16px] min-h-[44px]">
-                    Open Operations Workspace
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
-                <Button
-                  variant="secondary"
-                  loading={loading}
-                  onClick={handleViewerDemo}
-                  className="px-5 py-2.5 text-[16px] min-h-[44px]"
-                >
-                  Explore Read-Only Viewer
-                </Button>
-              </div>
+        {/* Editorial Hero */}
+        <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-16 pb-14 sm:pt-24 sm:pb-20">
+          <div className="max-w-3xl animate-fade-up">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-white border border-[#E0E2DC] rounded-[4px] text-[12px] font-medium text-[#176B60] mb-6">
+              <span className="w-2 h-2 rounded-full bg-[#2A7B4F] animate-pulse" />
+              Workforce Scheduling &amp; Coverage Ledger
             </div>
 
-            {/* Interactive Product Preview Card */}
-            <div className="lg:col-span-5 animate-fade-up animate-delay-1">
-              <div className="surface-card p-4 sm:p-5">
-                <div className="flex items-center justify-between border-b border-[#E0E2DC] pb-3 mb-3">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#176B60]" />
-                    <span className="text-[13px] font-semibold text-[#202522]">
-                      Live Validation Preview (2026-12)
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-medium px-2 py-0.5 border border-[#B83227]/40 text-[#B83227] bg-[#B83227]/8 rounded-[4px]">
-                    1 Publish Blocker
-                  </span>
-                </div>
+            <h1 className="text-[42px] sm:text-[60px] font-bold leading-[1.06] tracking-tight text-[#202522]">
+              Rosters that prove coverage before you publish.
+            </h1>
 
-                <div className="space-y-2 text-[12px]">
-                  <div className="grid grid-cols-12 gap-1 text-[#5A635E] font-medium px-1">
-                    <div className="col-span-7">Employee / Brand</div>
-                    <div className="col-span-5 grid grid-cols-5 text-center">
-                      <span>T</span>
-                      <span>W</span>
-                      <span>T</span>
-                      <span>S</span>
-                      <span>H</span>
-                    </div>
-                  </div>
-                  {PREVIEW_ROWS.map((row) => (
-                    <div
-                      key={row.emp}
-                      className="grid grid-cols-12 gap-1 items-center p-1.5 border border-[#E0E2DC] rounded-[4px] bg-white"
-                    >
-                      <div className="col-span-7 min-w-0 pr-1">
-                        <div className="font-medium text-[#202522] truncate">
-                          {row.emp}
-                        </div>
-                        <div className="text-[11px] text-[#5A635E] truncate">
-                          {row.brand}
-                        </div>
-                      </div>
-                      <div className="col-span-5 grid grid-cols-5 gap-1">
-                        {row.cells.map((cell, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onMouseEnter={() => setActiveNote(cell.note)}
-                            onClick={() => setActiveNote(cell.note)}
-                            className={`h-7 rounded-[3px] border border-[#E0E2DC] font-semibold flex items-center justify-center cursor-pointer hover:border-[#176B60] transition-colors ${cell.cls}`}
-                          >
-                            {cell.g}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+            <p className="mt-6 text-[18px] sm:text-[20px] leading-[1.6] text-[#5A635E] max-w-2xl">
+              Built for multi-brand D2C operations teams. Separate client
+              operating calendars from employee schedules, catch capacity
+              breaches automatically, and resolve leave impact in seconds.
+            </p>
 
-                <div className="mt-3 p-2.5 bg-[#F7F7F4] border border-[#E0E2DC] rounded-[4px] text-[12px] text-[#202522] flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-[#176B60] shrink-0 mt-0.5" />
-                  <span>{activeNote}</span>
-                </div>
-              </div>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <Link href="/login">
+                <Button className="px-5 py-2.5 text-[15px] min-h-[44px]">
+                  Open Operations Workspace
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
+              <Button
+                variant="secondary"
+                loading={loading}
+                onClick={handleViewerDemo}
+                className="px-5 py-2.5 text-[15px] min-h-[44px]"
+              >
+                Explore Read-Only Viewer
+              </Button>
             </div>
           </div>
 
-          {/* Live Operational Metrics Strip */}
-          <div
-            id="dataset"
-            className="mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-up animate-delay-2"
-          >
+          {/* Operational Metrics Strip */}
+          <div className="mt-14 grid grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-up animate-delay-1">
             {[
               { value: "32", label: "Active Employees", sub: "24 core · 4 floaters · 4 leads" },
               { value: "20", label: "D2C Brands", sub: "80% single-resource · 20% multi-staff" },
               { value: "4", label: "Operational Pods", sub: "CS · ACC · RET · NDR processes" },
-              { value: "100%", label: "Validated Schedules", sub: "Critical conflicts block publish" },
+              { value: "0", label: "Silent Invalid Rosters", sub: "Critical conflicts block publish" },
             ].map((stat) => (
               <div key={stat.label} className="surface-card p-5">
                 <div className="text-[32px] font-bold text-[#176B60] font-mono-data leading-none">
                   {stat.value}
                 </div>
-                <div className="mt-2 text-[15px] font-medium text-[#202522]">
+                <div className="mt-2.5 text-[15px] font-medium text-[#202522]">
                   {stat.label}
                 </div>
                 <div className="mt-0.5 text-[13px] text-[#5A635E]">{stat.sub}</div>
@@ -342,40 +273,215 @@ export function LandingPage({
           </div>
         </section>
 
+        {/* Interactive 3-Tab Product Showcase (Linear / Deputy pattern) */}
+        <section id="showcase" className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-20">
+          <RevealOnScroll>
+            <div className="surface-card overflow-hidden">
+              {/* Window Chrome + Tabs */}
+              <div className="bg-[#F7F7F4] border-b border-[#E0E2DC] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5">
+                  {(
+                    [
+                      { id: "roster", label: "1. Monthly Roster Grid" },
+                      { id: "conflicts", label: "2. Conflict Center & Gate" },
+                      { id: "impact", label: "3. Change Impact & Backups" },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setShowcaseTab(t.id)}
+                      className={`px-3 py-1.5 text-[13px] font-medium rounded-[4px] transition-all duration-150 cursor-pointer ${
+                        showcaseTab === t.id
+                          ? "bg-white text-[#202522] border border-[#E0E2DC] shadow-xs"
+                          : "text-[#5A635E] hover:text-[#202522]"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[12px] font-mono-data text-[#5A635E]">
+                  2026-12 · Independent Validator Active
+                </span>
+              </div>
+
+              {/* Tab Content */}
+              <div className="p-5 sm:p-6 bg-white">
+                {showcaseTab === "roster" && (
+                  <div className="space-y-3 animate-fade-up">
+                    <div className="grid grid-cols-12 gap-2 text-[12px] text-[#5A635E] font-medium px-2">
+                      <div className="col-span-7">Employee / Brand Assignment</div>
+                      <div className="col-span-5 grid grid-cols-5 text-center">
+                        <span>Tue</span>
+                        <span>Sat</span>
+                        <span>Mon</span>
+                        <span>Sun</span>
+                        <span>25 Dec</span>
+                      </div>
+                    </div>
+                    {PREVIEW_ROWS.map((row) => (
+                      <div
+                        key={row.emp}
+                        className="grid grid-cols-12 gap-2 items-center p-2 border border-[#E0E2DC] rounded-[4px] bg-white hover:border-[#CBD0C9] transition-colors"
+                      >
+                        <div className="col-span-7 min-w-0 pr-2">
+                          <div className="font-medium text-[13px] text-[#202522] truncate">
+                            {row.emp}
+                          </div>
+                          <div className="text-[12px] text-[#5A635E] truncate">
+                            {row.brand}
+                          </div>
+                        </div>
+                        <div className="col-span-5 grid grid-cols-5 gap-1.5">
+                          {row.cells.map((cell, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onMouseEnter={() => setActiveNote(cell.note)}
+                              onClick={() => setActiveNote(cell.note)}
+                              className={`h-8 rounded-[4px] border border-[#E0E2DC] font-semibold text-[13px] flex items-center justify-center cursor-pointer hover:border-[#176B60] transition-colors ${cell.cls}`}
+                            >
+                              {cell.g}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    <div className="p-3 bg-[#F7F7F4] border border-[#E0E2DC] rounded-[4px] text-[13px] text-[#202522] flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-[#176B60] shrink-0" />
+                      <span>{activeNote}</span>
+                    </div>
+                  </div>
+                )}
+
+                {showcaseTab === "conflicts" && (
+                  <div className="space-y-4 animate-fade-up">
+                    <div className="p-3.5 border border-[#B83227]/40 bg-[#B83227]/5 rounded-[4px] flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <AlertTriangle className="w-5 h-5 text-[#B83227]" />
+                        <div>
+                          <div className="font-semibold text-[14px] text-[#202522]">
+                            Publish Blocked (HTTP 422) — Unresolved Critical Conflict
+                          </div>
+                          <div className="text-[12px] text-[#5A635E]">
+                            B04 (Zest Protein) has no backup assigned for E04&apos;s weekly offs on Sundays.
+                          </div>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium border border-[#B83227]/40 text-[#B83227] bg-white rounded-[4px]">
+                        <Lock className="w-3.5 h-3.5" />
+                        Publish Locked
+                      </span>
+                    </div>
+
+                    <div className="border border-[#E0E2DC] rounded-[4px] overflow-x-auto">
+                      <table className="w-full text-[13px] border-collapse">
+                        <thead>
+                          <tr className="bg-[#F7F7F4] border-b border-[#E0E2DC] text-left">
+                            <th className="px-3 py-2 font-semibold">Code</th>
+                            <th className="px-3 py-2 font-semibold">Date</th>
+                            <th className="px-3 py-2 font-semibold">Req / Act</th>
+                            <th className="px-3 py-2 font-semibold">Explanation</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr className="border-b border-[#E0E2DC]">
+                            <td className="px-3 py-2.5 font-medium text-[#B83227]">
+                              NO_COVER_FOR_WEEKLY_OFF
+                            </td>
+                            <td className="px-3 py-2.5 font-mono-data">2026-12-06</td>
+                            <td className="px-3 py-2.5 font-mono-data">0 / 1</td>
+                            <td className="px-3 py-2.5 text-[#5A635E]">
+                              B04 CS requires 1 on Sun; sole owner E04 is on weekly off with no backup.
+                            </td>
+                          </tr>
+                          <tr>
+                            <td className="px-3 py-2.5 font-medium text-[#B83227]">
+                              NO_COVER_FOR_WEEKLY_OFF
+                            </td>
+                            <td className="px-3 py-2.5 font-mono-data">2026-12-13</td>
+                            <td className="px-3 py-2.5 font-mono-data">0 / 1</td>
+                            <td className="px-3 py-2.5 text-[#5A635E]">
+                              Assign E25 as BACKUP in Brands &amp; Processes and regenerate to clear.
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {showcaseTab === "impact" && (
+                  <div className="space-y-4 animate-fade-up">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="p-4 border border-[#E0E2DC] rounded-[4px] bg-[#F7F7F4]/50">
+                        <div className="text-[12px] font-medium text-[#5A635E]">
+                          Simulated Leave: E05 · Sat 12 Dec (Nordwave CS min 2)
+                        </div>
+                        <div className="mt-2 text-[15px] font-semibold text-[#202522]">
+                          B17-CS: 2 → 1 (Partial Gap)
+                        </div>
+                        <p className="mt-1 text-[13px] text-[#5A635E]">
+                          E06 covers 1 slot. E07 is eligible as BACKUP (0.4) but already carries
+                          0.8 load on ACC + NDR (0.8 + 0.4 = 1.20 &gt; 1.00 cap).
+                        </p>
+                      </div>
+                      <div className="p-4 border border-[#2A7B4F]/40 rounded-[4px] bg-[#2A7B4F]/5">
+                        <div className="text-[12px] font-medium text-[#2A7B4F]">
+                          Simulated Leave: E01 · Wed 9 Dec (Lumora B01)
+                        </div>
+                        <div className="mt-2 text-[15px] font-semibold text-[#202522]">
+                          E25 (Floater) Ranked Feasible
+                        </div>
+                        <p className="mt-1 text-[13px] text-[#5A635E]">
+                          B01 CS (0.4) + ACC (0.3) + NDR (0.3) = 1.00 daily load. Shift group
+                          compatible. Incremental regeneration preserves all locked cells.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </RevealOnScroll>
+        </section>
+
         {/* Capabilities Grid */}
         <section
           id="capabilities"
-          className="bg-white border-y border-[#E0E2DC] py-14 sm:py-16"
+          className="bg-white border-y border-[#E0E2DC] py-16 sm:py-20"
         >
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
-            <div className="max-w-2xl mb-10">
-              <h2 className="text-[28px] sm:text-[36px] font-medium text-[#202522] leading-tight">
-                Solve the scheduling problem, not just the calendar UI.
-              </h2>
-              <p className="mt-2 text-[16px] text-[#5A635E]">
-                Every constraint—from 365-day single-owner brands to cross-brand
-                load caps—is modelled explicitly and verified independently.
-              </p>
-            </div>
+          <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
+            <RevealOnScroll>
+              <div className="max-w-2xl mb-10">
+                <h2 className="text-[28px] sm:text-[36px] font-medium text-[#202522] leading-tight">
+                  Built to solve the scheduling problem, not just draw a calendar.
+                </h2>
+                <p className="mt-2 text-[16px] text-[#5A635E]">
+                  Every operational constraint—from 365-day single-owner brands to
+                  cross-brand capacity caps—is modelled explicitly.
+                </p>
+              </div>
+            </RevealOnScroll>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {CAPABILITIES.map((cap) => {
+              {CAPABILITIES.map((cap, idx) => {
                 const Icon = cap.icon;
                 return (
-                  <div
-                    key={cap.title}
-                    className="p-5 bg-[#F7F7F4]/60 border border-[#E0E2DC] rounded-[6px] hover:border-[#176B60]/40 hover:bg-white transition-all duration-150"
-                  >
-                    <div className="w-9 h-9 rounded-[4px] bg-[#176B60]/10 text-[#176B60] flex items-center justify-center mb-3.5">
-                      <Icon className="w-5 h-5" />
+                  <RevealOnScroll key={cap.title} delayMs={(idx % 3) * 70}>
+                    <div className="h-full p-5 bg-[#F7F7F4]/60 border border-[#E0E2DC] rounded-[6px] hover:border-[#176B60]/40 hover:bg-white transition-all duration-150">
+                      <div className="w-9 h-9 rounded-[4px] bg-[#176B60]/10 text-[#176B60] flex items-center justify-center mb-3.5">
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <h3 className="text-[18px] font-medium text-[#202522]">
+                        {cap.title}
+                      </h3>
+                      <p className="mt-2 text-[14px] leading-relaxed text-[#5A635E]">
+                        {cap.desc}
+                      </p>
                     </div>
-                    <h3 className="text-[18px] font-medium text-[#202522]">
-                      {cap.title}
-                    </h3>
-                    <p className="mt-2 text-[14px] leading-relaxed text-[#5A635E]">
-                      {cap.desc}
-                    </p>
-                  </div>
+                  </RevealOnScroll>
                 );
               })}
             </div>
@@ -383,38 +489,78 @@ export function LandingPage({
         </section>
 
         {/* Scheduling Engine Pipeline */}
-        <section id="engine" className="max-w-[1240px] mx-auto px-4 sm:px-6 py-14 sm:py-16">
-          <div className="max-w-2xl mb-10">
-            <h2 className="text-[28px] sm:text-[36px] font-medium text-[#202522] leading-tight">
-              How the deterministic engine &amp; validator work.
-            </h2>
-            <p className="mt-2 text-[16px] text-[#5A635E]">
-              Pure TypeScript scheduling logic decoupled from the database, paired
-              with an independent validator that never trusts generator flags.
-            </p>
-          </div>
+        <section id="engine" className="max-w-[1200px] mx-auto px-4 sm:px-6 py-16 sm:py-20">
+          <RevealOnScroll>
+            <div className="max-w-2xl mb-10">
+              <h2 className="text-[28px] sm:text-[36px] font-medium text-[#202522] leading-tight">
+                How the deterministic engine &amp; validator work.
+              </h2>
+              <p className="mt-2 text-[16px] text-[#5A635E]">
+                Pure TypeScript scheduling logic decoupled from the database, paired
+                with an independent validator that never trusts generator flags.
+              </p>
+            </div>
+          </RevealOnScroll>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {PIPELINE.map((item) => (
-              <div key={item.step} className="surface-card p-5">
-                <div className="text-[13px] font-bold font-mono-data text-[#176B60] mb-2">
-                  STEP {item.step}
+            {PIPELINE.map((item, idx) => (
+              <RevealOnScroll key={item.step} delayMs={idx * 70}>
+                <div className="surface-card p-5 h-full">
+                  <div className="text-[12px] font-bold font-mono-data text-[#176B60] mb-2">
+                    STEP {item.step}
+                  </div>
+                  <h3 className="text-[18px] font-medium text-[#202522]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-relaxed text-[#5A635E]">
+                    {item.detail}
+                  </p>
                 </div>
-                <h3 className="text-[18px] font-medium text-[#202522]">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-[14px] leading-relaxed text-[#5A635E]">
-                  {item.detail}
-                </p>
-              </div>
+              </RevealOnScroll>
             ))}
           </div>
+        </section>
+
+        {/* Clean CTA Band */}
+        <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pb-16">
+          <RevealOnScroll>
+            <div className="bg-[#176B60] text-white rounded-[6px] p-8 sm:p-10 flex flex-wrap items-center justify-between gap-6">
+              <div className="max-w-xl">
+                <h2 className="text-[24px] sm:text-[30px] font-bold leading-tight">
+                  Ready to inspect the live December 2026 roster?
+                </h2>
+                <p className="mt-2 text-[15px] text-white/85">
+                  Explore 32 employees, 20 brands, conflict triage, and change-impact
+                  simulations in seconds.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  variant="secondary"
+                  loading={loading}
+                  onClick={handleViewerDemo}
+                  className="px-4 py-2.5 text-[14px]"
+                >
+                  Launch Read-Only Viewer
+                </Button>
+                <Link href="/login">
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 text-[14px] font-medium rounded-[4px] bg-[#202522] text-white hover:bg-black transition-colors cursor-pointer"
+                  >
+                    Manager Sign In
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </Link>
+              </div>
+            </div>
+          </RevealOnScroll>
         </section>
       </main>
 
       {/* Footer */}
       <footer className="bg-white border-t border-[#E0E2DC] py-6">
-        <div className="max-w-[1240px] mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#5A635E]">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#5A635E]">
           <div className="flex items-center gap-2">
             <img
               src="/rotabase-logo.jpg"
