@@ -56,10 +56,12 @@ export function AppShell({
       .then(async (res) => {
         if (res.ok) {
           const data = await res.json();
-          setUser(data.user);
-        } else {
-          router.push("/login");
+          if (data.user) {
+            setUser(data.user);
+            return;
+          }
         }
+        router.push("/login");
       })
       .catch(() => router.push("/login"))
       .finally(() => setAuthChecked(true));

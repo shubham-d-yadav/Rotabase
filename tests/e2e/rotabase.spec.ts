@@ -18,6 +18,14 @@ test.describe("Rotabase End-to-End & Accessibility", () => {
       }
     });
 
+    // 0. Landing page for unauthenticated visitor
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", {
+        name: /Workforce scheduling built for multi-brand D2C operations/i,
+      })
+    ).toBeVisible();
+
     // 1. Login
     await page.goto("/login");
     await page.getByLabel("Email").fill(MANAGER_EMAIL);

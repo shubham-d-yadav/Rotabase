@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
+import { LandingPage } from "@/components/LandingPage";
 import { Button, EmptyState, ErrorBanner, StatusChip } from "@/components/ui";
 import { AlertTriangle, ArrowRight, Play, RefreshCw } from "lucide-react";
 
@@ -57,6 +58,9 @@ interface OverviewData {
 }
 
 export default function OverviewPage() {
+  const [authState, setAuthState] = useState<"checking" | "guest" | "authed">(
+    "checking"
+  );
   const [month, setMonth] = useState("2026-12");
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,6 +71,14 @@ export default function OverviewPage() {
     setLoading(true);
     setError(null);
     try {
+      const sessRes = await fetch("/api/auth/session");
+      const sessJson = sessRes.ok ? await sessRes.json() : { user: null };
+      if (!sessJson.user) {
+        setAuthState("guest");
+        setLoading(false);
+        return;
+      }
+      setAuthState("authed");
       const [rosterRes, bpRes, lrRes, empRes, podRes, auditRes] = await Promise.all([
         fetch(`/api/rosters?month=${month}`),
         fetch("/api/brand-processes"),
@@ -206,6 +218,25 @@ export default function OverviewPage() {
       avgUtilization,
     };
   });
+
+  if (authState === "checking") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F7F4] text-[#5A635E] text-[13px]">
+        Loading Rotabase…
+      </div>
+    );
+  }
+
+  if (authState === "guest") {
+    return (
+      <LandingPage
+        onViewerSignedIn={() => {
+          setAuthState("authed");
+          void load();
+        }}
+      />
+    );
+  }
 
   return (
     <AppShell
