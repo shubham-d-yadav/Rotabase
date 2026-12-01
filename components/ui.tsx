@@ -22,7 +22,7 @@ export function Button({
   loading?: boolean;
 }) {
   const base =
-    "inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded-[4px] transition-colors duration-120 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-[32px]";
+    "inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded-[4px] transition-all duration-150 ease-out active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-[32px]";
   const styles = {
     primary:
       "bg-[#176B60] text-white hover:bg-[#12564D] border border-[#176B60] shadow-xs",

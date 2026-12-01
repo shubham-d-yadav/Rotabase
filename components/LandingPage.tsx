@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ShieldCheck, Zap, CalendarDays } from "lucide-react";
 import { Button, ErrorBanner } from "@/components/ui";
 import { RevealOnScroll } from "@/components/RevealOnScroll";
+import { TiltCard } from "@/components/TiltCard";
 
 type ShowcaseTab = "roster" | "conflicts" | "impact";
 
@@ -161,13 +162,15 @@ export function LandingPage({
             </div>
 
             <div className="lg:col-span-6 animate-fade-up animate-delay-1">
-              <div className="rounded-2xl overflow-hidden bg-white shadow-[0_12px_40px_rgba(32,37,34,0.08)] border border-[#E0E2DC]">
-                <img
-                  src="/hero-ops-desk.jpg"
-                  alt="Modern operations workspace"
-                  className="w-full h-[340px] sm:h-[400px] object-cover block"
-                />
-              </div>
+              <TiltCard className="rounded-2xl" maxTilt={4}>
+                <div className="group rounded-2xl overflow-hidden bg-white shadow-[0_14px_44px_rgba(32,37,34,0.09)] border border-[#E0E2DC]">
+                  <img
+                    src="/hero-ops-desk.jpg"
+                    alt="Modern operations workspace"
+                    className="w-full h-[300px] sm:h-[400px] object-cover block transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                  />
+                </div>
+              </TiltCard>
             </div>
           </div>
         </section>
@@ -211,7 +214,8 @@ export function LandingPage({
               </div>
 
               {/* Clean Preview Surface */}
-              <div className="rounded-2xl border border-[#E0E2DC] bg-[#F7F7F4]/50 p-6 sm:p-8 shadow-[0_8px_30px_rgba(32,37,34,0.05)]">
+              <TiltCard className="rounded-2xl" maxTilt={2}>
+                <div className="rounded-2xl border border-[#E0E2DC] bg-[#F7F7F4]/60 p-5 sm:p-8 shadow-[0_10px_36px_rgba(32,37,34,0.06)]">
                 {tab === "roster" && (
                   <div className="space-y-3 animate-fade-up">
                     {PREVIEW_ROWS.map((row) => (
@@ -295,7 +299,8 @@ export function LandingPage({
                     </div>
                   </div>
                 )}
-              </div>
+                </div>
+              </TiltCard>
             </RevealOnScroll>
           </div>
         </section>
@@ -305,13 +310,15 @@ export function LandingPage({
           <RevealOnScroll>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               <div className="lg:col-span-6">
-                <div className="rounded-2xl overflow-hidden bg-white shadow-[0_12px_40px_rgba(32,37,34,0.08)] border border-[#E0E2DC]">
-                  <img
-                    src="/team-pod-collab.jpg"
-                    alt="Operations team collaborating"
-                    className="w-full h-[320px] sm:h-[360px] object-cover block"
-                  />
-                </div>
+                <TiltCard className="rounded-2xl" maxTilt={4}>
+                  <div className="group rounded-2xl overflow-hidden bg-white shadow-[0_14px_44px_rgba(32,37,34,0.09)] border border-[#E0E2DC]">
+                    <img
+                      src="/team-pod-collab.jpg"
+                      alt="Operations team collaborating"
+                      className="w-full h-[280px] sm:h-[360px] object-cover block transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                    />
+                  </div>
+                </TiltCard>
               </div>
 
               <div className="lg:col-span-6 space-y-6">
