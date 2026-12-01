@@ -103,10 +103,16 @@ export function AppShell({
         aria-label="Primary navigation"
         className="hidden md:flex md:w-[56px] lg:w-[224px] shrink-0 flex-col bg-white border-r border-[#E0E2DC] sticky top-0 h-screen"
       >
-        <div className="px-3 lg:px-4 py-4 border-b border-[#E0E2DC] flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-[4px] bg-[#176B60] text-white flex items-center justify-center font-mono-data font-bold text-[13px] shrink-0">
-            R
-          </div>
+        <Link
+          href="/welcome"
+          title="View Rotabase Landing Page"
+          className="px-3 lg:px-4 py-4 border-b border-[#E0E2DC] flex items-center gap-2.5 hover:bg-[#F7F7F4]/70 transition-colors"
+        >
+          <img
+            src="/rotabase-logo.jpg"
+            alt="Rotabase logo"
+            className="w-7 h-7 rounded-[4px] border border-[#E0E2DC] object-cover shrink-0"
+          />
           <div className="hidden lg:block">
             <div className="font-heading text-[15px] font-semibold tracking-tight text-[#202522]">
               Rotabase
@@ -115,7 +121,7 @@ export function AppShell({
               Workforce Ops
             </div>
           </div>
-        </div>
+        </Link>
 
         <nav className="flex-1 py-3 px-2 space-y-0.5 overflow-y-auto">
           {NAV_ITEMS.map((item) => {

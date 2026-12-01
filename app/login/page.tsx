@@ -62,9 +62,11 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#F6F4EF] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white border border-[#DDD8CC] rounded-[4px] p-6">
         <div className="flex items-center gap-2.5 mb-5">
-          <div className="w-8 h-8 rounded-[4px] bg-[#0F5C5A] text-white flex items-center justify-center font-mono-data font-bold">
-            R
-          </div>
+          <img
+            src="/rotabase-logo.jpg"
+            alt="Rotabase logo"
+            className="w-9 h-9 rounded-[4px] border border-[#E0E2DC] object-cover"
+          />
           <div>
             <h1 className="text-[18px] font-semibold text-[#16181D]">
               Rotabase Operations Ledger
