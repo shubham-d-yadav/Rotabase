@@ -22,10 +22,10 @@ test.describe("Rotabase End-to-End & Accessibility", () => {
     await page.goto("/");
     await expect(
       page.getByRole("heading", {
-        name: /Rosters that prove coverage before you publish/i,
+        name: /Smart roster scheduling, without blind spots/i,
       })
     ).toBeVisible();
-    await page.getByRole("button", { name: /2\. Conflict Center/i }).click();
+    await page.getByRole("button", { name: /Conflict Guard/i }).click();
     await expect(page.getByText(/Publish Blocked/i)).toBeVisible();
 
     // 1. Login
