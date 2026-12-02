@@ -14,11 +14,13 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  FileDown,
   Lock,
   Play,
   ShieldCheck,
   UploadCloud,
 } from "lucide-react";
+import { downloadRosterPdf, getRosterWeekOptions } from "@/lib/pdf-export";
 
 type ViewKind = "company" | "pod" | "brand" | "process" | "employee";
 type EntryState =
@@ -171,6 +173,7 @@ export default function RosterPage() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [covOpen, setCovOpen] = useState(true);
+  const [pdfWeekIdx, setPdfWeekIdx] = useState(0);
 
   // Cell drawer state
   const [selectedCell, setSelectedCell] = useState<{
@@ -543,6 +546,37 @@ export default function RosterPage() {
     }
   }
 
+  async function handleExportPdf(scope: "monthly" | "weekly") {
+    if (!data) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const holDates = new Set(
+        holidays.filter((h) => !h.scopeBrandId && h.date.startsWith(data.month)).map((h) => h.date)
+      );
+      const filename = await downloadRosterPdf({
+        scope,
+        weekIndex: pdfWeekIdx,
+        month: data.month,
+        versionNo: data.version.versionNo,
+        rosterStatus,
+        solverStatus: data.version.solverStatus,
+        dates: data.dates,
+        employees: data.employees,
+        pods: data.pods,
+        entries: data.entries,
+        conflicts: data.conflicts,
+        coverageResults: data.coverageResults,
+        holidayDates: holDates,
+      });
+      setToast(`Downloaded ${filename}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to generate PDF");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const selectedEntry = selectedCell
     ? entryMap.get(`${selectedCell.employeeId}::${selectedCell.date}`)
     : null;
@@ -595,6 +629,40 @@ export default function RosterPage() {
                 <UploadCloud className="w-3.5 h-3.5" />
                 Publish
               </Button>
+              {data && (
+                <div className="inline-flex items-center gap-1.5 pl-1 border-l border-[#E0E2DC]">
+                  <Button
+                    variant="secondary"
+                    onClick={() => void handleExportPdf("monthly")}
+                    loading={busy}
+                    title="Download official Monthly Roster PDF"
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    Monthly PDF
+                  </Button>
+                  <select
+                    aria-label="Select week for Weekly PDF"
+                    value={pdfWeekIdx}
+                    onChange={(e) => setPdfWeekIdx(Number(e.target.value))}
+                    className="px-2 py-1.5 text-[12px] font-mono-data bg-white border border-[#D4D8D1] rounded-[8px]"
+                  >
+                    {getRosterWeekOptions(data.dates).map((w, idx) => (
+                      <option key={w.label} value={idx}>
+                        {w.label}
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    variant="secondary"
+                    onClick={() => void handleExportPdf("weekly")}
+                    loading={busy}
+                    title="Download official Weekly Roster PDF"
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    Weekly PDF
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </>

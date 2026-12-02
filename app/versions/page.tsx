@@ -9,9 +9,11 @@ import {
   Check,
   CheckCircle2,
   Download,
+  FileDown,
   GitCompare,
   UploadCloud,
 } from "lucide-react";
+import { downloadRosterPdf } from "@/lib/pdf-export";
 
 interface VersionRow {
   id: string;
@@ -92,6 +94,45 @@ export default function VersionsPage() {
       void load();
     });
   }, [load]);
+
+  async function exportVersionPdf(v: VersionRow, scope: "monthly" | "weekly") {
+    setBusy(true);
+    setError(null);
+    try {
+      const [viewRes, holRes] = await Promise.all([
+        fetch(`/api/versions/${v.id}/views/company`),
+        fetch("/api/holidays"),
+      ]);
+      if (!viewRes.ok) throw new Error("Failed to load version data for PDF");
+      const view = await viewRes.json();
+      const holJson = holRes.ok ? await holRes.json() : { holidays: [] };
+      const holDates = new Set<string>(
+        (holJson.holidays ?? [])
+          .filter((h: { scopeBrandId: string | null; date: string }) => !h.scopeBrandId && h.date.startsWith(month))
+          .map((h: { date: string }) => h.date)
+      );
+      const filename = await downloadRosterPdf({
+        scope,
+        weekIndex: 0,
+        month,
+        versionNo: v.versionNo,
+        rosterStatus,
+        solverStatus: v.solverStatus,
+        dates: view.dates ?? [],
+        employees: view.employees ?? [],
+        pods: view.pods ?? [],
+        entries: view.entries ?? [],
+        conflicts: view.conflicts ?? [],
+        coverageResults: view.coverageResults ?? [],
+        holidayDates: holDates,
+      });
+      setToast(`Downloaded ${filename}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to generate PDF");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function publish(vid: string) {
     setBusy(true);
@@ -312,11 +353,27 @@ export default function VersionsPage() {
                       <div className="flex items-center gap-2">
                         <a
                           href={`/api/versions/${v.id}/export?format=csv`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] border border-[#D4D8D1] rounded-[4px] hover:bg-[#F7F7F4]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] border border-[#D4D8D1] rounded-[8px] hover:bg-[#F7F7F4]"
                         >
                           <Download className="w-3.5 h-3.5" />
                           CSV
                         </a>
+                        <Button
+                          variant="secondary"
+                          onClick={() => void exportVersionPdf(v, "monthly")}
+                          loading={busy}
+                        >
+                          <FileDown className="w-3.5 h-3.5" />
+                          Monthly PDF
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          onClick={() => void exportVersionPdf(v, "weekly")}
+                          loading={busy}
+                        >
+                          <FileDown className="w-3.5 h-3.5" />
+                          Weekly PDF
+                        </Button>
                         <Button
                           variant="secondary"
                           onClick={() => approve(v.id)}
