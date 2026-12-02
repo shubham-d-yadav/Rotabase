@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, assignments, employees, brandProcesses } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { logAudit, markCurrentDraftNeedsRevalidation } from "@/services/roster-service";
 
 const createAsgSchema = z.object({
@@ -75,7 +75,7 @@ export async function DELETE(req: NextRequest) {
   if ("response" in auth) return auth.response;
 
   const id = new URL(req.url).searchParams.get("id");
-  if (!id) return apiError(400, "Missing assignment id");
+  if (!isValidUuid(id)) return apiError(400, "Invalid or missing assignment id");
 
   const [before] = await db.select().from(assignments).where(eq(assignments.id, id));
   if (!before) return apiError(404, "Assignment not found");

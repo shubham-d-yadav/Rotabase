@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { db, rosters, rosterVersions } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidMonth, requireUser } from "@/lib/api-utils";
 import { getOrCreateRosterShell } from "@/services/roster-service";
 
 export async function GET(req: NextRequest) {
@@ -10,8 +10,17 @@ export async function GET(req: NextRequest) {
 
   const month = new URL(req.url).searchParams.get("month");
   if (month) {
-    if (!/^\d{4}-\d{2}$/.test(month)) return apiError(400, "Invalid month format YYYY-MM");
-    const roster = await getOrCreateRosterShell(month);
+    if (!isValidMonth(month)) return apiError(400, "Invalid month format YYYY-MM");
+    let roster;
+    if (auth.user.role === "manager") {
+      roster = await getOrCreateRosterShell(month);
+    } else {
+      const [existing] = await db.select().from(rosters).where(eq(rosters.month, month));
+      if (!existing) {
+        return NextResponse.json({ roster: null, versions: [] });
+      }
+      roster = existing;
+    }
     const versions = await db
       .select()
       .from(rosterVersions)
@@ -29,7 +38,7 @@ export async function POST(req: NextRequest) {
   if ("response" in auth) return auth.response;
 
   const body = (await req.json().catch(() => null)) as { month?: string } | null;
-  if (!body?.month || !/^\d{4}-\d{2}$/.test(body.month)) {
+  if (!isValidMonth(body?.month)) {
     return apiError(400, "Month (YYYY-MM) required");
   }
   const roster = await getOrCreateRosterShell(body.month);

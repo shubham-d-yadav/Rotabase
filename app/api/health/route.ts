@@ -7,6 +7,6 @@ export async function GET() {
     await db.execute(sql`SELECT 1`);
     return NextResponse.json({ ok: true, service: "rotabase", db: "connected" });
   } catch {
-    return NextResponse.json({ ok: false, db: "error" }, { status: 500 });
+    return NextResponse.json({ ok: false, service: "rotabase", db: "error" }, { status: 503 });
   }
 }

@@ -56,9 +56,12 @@ export default function VersionsPage() {
   const load = useCallback(async () => {
     setError(null);
     try {
+      const sessRes = await fetch("/api/auth/session");
+      const sessJson = sessRes.ok ? await sessRes.json() : { user: null };
+      const isManager = sessJson.user?.role === "manager";
       const [res, aRes] = await Promise.all([
         fetch(`/api/rosters?month=${month}`),
-        fetch("/api/audit"),
+        isManager ? fetch("/api/audit") : Promise.resolve(null),
       ]);
       const j = await res.json();
       setRosterStatus(j.roster?.status ?? "draft");
@@ -75,7 +78,7 @@ export default function VersionsPage() {
           setCriticalCount((cJ.conflicts ?? []).length);
         }
       }
-      if (aRes.ok) {
+      if (aRes && aRes.ok) {
         const aJ = await aRes.json();
         setAudit((aJ.audit ?? []).slice(0, 20));
       }
@@ -98,9 +101,12 @@ export default function VersionsPage() {
       const res = await fetch(`/api/versions/${vid}/publish`, { method: "POST" });
       const j = await res.json();
       if (!res.ok) {
-        throw new Error(
-          `${j.error || "Publish refused"} (${j.criticalCount ?? 0} critical conflicts)`
-        );
+        const critCount = j.details?.criticalCount ?? j.criticalCount ?? 0;
+        const msg =
+          res.status === 422 && critCount > 0
+            ? `${j.error || "Publish refused"} (${critCount} critical conflicts)`
+            : j.error || "Publish refused";
+        throw new Error(msg);
       }
       setToast("Version published successfully.");
       await load();

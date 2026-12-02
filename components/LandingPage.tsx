@@ -6,42 +6,60 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ShieldCheck, Zap, CalendarDays } from "lucide-react";
 import { Button, ErrorBanner } from "@/components/ui";
 import { RevealOnScroll } from "@/components/RevealOnScroll";
-import { TiltCard } from "@/components/TiltCard";
 
 type ShowcaseTab = "roster" | "conflicts" | "impact";
 
 const PREVIEW_ROWS = [
   {
+    code: "E01",
     emp: "Aarav Sharma",
-    meta: "B01 Lumora · 365 / DXH",
+    meta: "B01 Lumora · CS / ACC / NDR",
+    load: "1.00",
     cells: [
-      { g: "●", cls: "text-[#176B60] bg-[#176B60]/8", note: "B01 CS + ACC + NDR · 1.00 load" },
-      { g: "●", cls: "text-[#176B60] bg-[#176B60]/8", note: "All 3 processes covered" },
-      { g: "W", cls: "text-[#5A635E] bg-[#F7F7F4]", note: "Weekly off covered by floater E25" },
-      { g: "●", cls: "text-[#176B60] bg-[#176B60]/8", note: "Working" },
-      { g: "H", cls: "text-[#345982] bg-[#345982]/10", note: "25 Dec: CS open, NDR closed" },
+      { label: "CS+ACC", cls: "text-[#176B60] bg-[#176B60]/10 border-[#176B60]/20", note: "E01 Aarav Sharma - Tue 22: B01 CS (0.40) + ACC (0.30) + NDR (0.30) = 1.00 load" },
+      { label: "CS+ACC", cls: "text-[#176B60] bg-[#176B60]/10 border-[#176B60]/20", note: "E01 Aarav Sharma - Wed 23: All 3 processes covered within 1.00 daily cap" },
+      { label: "OFF", cls: "text-[#5A635E] bg-[#F7F7F4] border-[#E0E2DC]", note: "E01 Aarav Sharma - Thu 24: Scheduled weekly off; floater E25 covers B01" },
+      { label: "HOL", cls: "text-[#345982] bg-[#345982]/10 border-[#345982]/25", note: "E01 Aarav Sharma - Fri 25: Christmas holiday (NDR DXH closed; CS & ACC 365 open)" },
+      { label: "CS+ACC", cls: "text-[#176B60] bg-[#176B60]/10 border-[#176B60]/20", note: "E01 Aarav Sharma - Sat 26: Full primary coverage active" },
     ],
   },
   {
+    code: "E04",
     emp: "Ananya Joshi",
     meta: "B04 Zest Protein · No Backup",
+    load: "1.00",
     cells: [
-      { g: "●", cls: "text-[#176B60] bg-[#176B60]/8", note: "CS 0.6 + ACC 0.4 = 1.00 load" },
-      { g: "●", cls: "text-[#176B60] bg-[#176B60]/8", note: "Working" },
-      { g: "●", cls: "text-[#176B60] bg-[#176B60]/8", note: "Working" },
-      { g: "▲", cls: "text-[#B83227] bg-[#B83227]/10", note: "Critical: Weekly off has no backup" },
-      { g: "●", cls: "text-[#176B60] bg-[#176B60]/8", note: "Working 365" },
+      { label: "CS+ACC", cls: "text-[#176B60] bg-[#176B60]/10 border-[#176B60]/20", note: "E04 Ananya Joshi - Tue 22: B04 CS (0.60) + ACC (0.40) = 1.00 load" },
+      { label: "CS+ACC", cls: "text-[#176B60] bg-[#176B60]/10 border-[#176B60]/20", note: "E04 Ananya Joshi - Wed 23: Working primary shift" },
+      { label: "CS+ACC", cls: "text-[#176B60] bg-[#176B60]/10 border-[#176B60]/20", note: "E04 Ananya Joshi - Thu 24: Working primary shift" },
+      { label: "GAP", cls: "text-[#B83227] bg-[#B83227]/10 border-[#B83227]/30", note: "E04 Ananya Joshi - Critical: Weekly off has no backup assigned on B04" },
+      { label: "CS+ACC", cls: "text-[#176B60] bg-[#176B60]/10 border-[#176B60]/20", note: "E04 Ananya Joshi - Sat 26: Working 365 schedule" },
     ],
   },
   {
+    code: "E05",
     emp: "Devansh Patel",
     meta: "B17 Nordwave · Shared CS",
+    load: "0.60",
     cells: [
-      { g: "●", cls: "text-[#176B60] bg-[#176B60]/8", note: "Shared CS with E06" },
-      { g: "L", cls: "text-[#B7791F] bg-[#B7791F]/12", note: "Leave 12 Dec · E07 blocked by 1.0 cap" },
-      { g: "●", cls: "text-[#176B60] bg-[#176B60]/8", note: "Working" },
-      { g: "●", cls: "text-[#176B60] bg-[#176B60]/8", note: "Min staff 2 met" },
-      { g: "●", cls: "text-[#176B60] bg-[#176B60]/8", note: "Working" },
+      { label: "CS", cls: "text-[#176B60] bg-[#176B60]/10 border-[#176B60]/20", note: "E05 Devansh Patel - Tue 22: Shared B17 CS (0.60) with E06" },
+      { label: "LEAVE", cls: "text-[#B7791F] bg-[#B7791F]/12 border-[#B7791F]/30", note: "E05 Devansh Patel - Approved Leave: E07 blocked by 1.00 capacity cap (0.80 + 0.40)" },
+      { label: "CS", cls: "text-[#176B60] bg-[#176B60]/10 border-[#176B60]/20", note: "E05 Devansh Patel - Thu 24: Shared B17 CS (0.60)" },
+      { label: "CS", cls: "text-[#176B60] bg-[#176B60]/10 border-[#176B60]/20", note: "E05 Devansh Patel - Fri 25: Minimum staff 2 met on B17 CS" },
+      { label: "CS", cls: "text-[#176B60] bg-[#176B60]/10 border-[#176B60]/20", note: "E05 Devansh Patel - Sat 26: Weekend minimum staff 2 met" },
+    ],
+  },
+  {
+    code: "E25",
+    emp: "Rohan Bhat",
+    meta: "Pod Alpha · Floater Backup",
+    load: "1.00",
+    cells: [
+      { label: "READY", cls: "text-[#5A635E] bg-[#F7F7F4] border-[#E0E2DC]", note: "E25 Rohan Bhat - Tue 22: Standby floater (0.00 / 1.00 daily load)" },
+      { label: "READY", cls: "text-[#5A635E] bg-[#F7F7F4] border-[#E0E2DC]", note: "E25 Rohan Bhat - Wed 23: Available for leave or weekly-off cover" },
+      { label: "COVER", cls: "text-[#2A7B4F] bg-[#2A7B4F]/10 border-[#2A7B4F]/25", note: "E25 Rohan Bhat - Thu 24: Covering E01 weekly off on B01 (1.00 load)" },
+      { label: "COVER", cls: "text-[#2A7B4F] bg-[#2A7B4F]/10 border-[#2A7B4F]/25", note: "E25 Rohan Bhat - Fri 25: Covering B01 CS & ACC holiday shift" },
+      { label: "OFF", cls: "text-[#5A635E] bg-[#F7F7F4] border-[#E0E2DC]", note: "E25 Rohan Bhat - Sat 26: Rotating weekly off" },
     ],
   },
 ];
@@ -104,17 +122,17 @@ export function LandingPage({
             </a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 shrink-0">
             <Button
               variant="ghost"
               loading={loading}
               onClick={handleViewerDemo}
-              className="text-[14px]"
+              className="text-[13px] whitespace-nowrap"
             >
               Read-Only Demo
             </Button>
             <Link href="/login">
-              <Button className="rounded-lg px-4 py-2 text-[14px]">
+              <Button className="rounded-[6px] px-4 py-2 text-[13px] whitespace-nowrap">
                 Sign In
                 <ArrowRight className="w-4 h-4" />
               </Button>
@@ -131,25 +149,25 @@ export function LandingPage({
         )}
 
         {/* Section 1: Spacious Hero */}
-        <section className="relative overflow-hidden bg-[radial-gradient(ellipse_85%_65%_at_78%_28%,rgba(23,107,96,0.09),transparent_65%),radial-gradient(ellipse_60%_50%_at_12%_82%,rgba(42,123,79,0.06),transparent_70%)]">
-          <div className="max-w-[1140px] mx-auto px-6 pt-16 pb-20 sm:pt-24 sm:pb-28">
+        <section className="border-b border-[#E0E2DC] bg-[radial-gradient(ellipse_85%_60%_at_75%_25%,rgba(23,107,96,0.08),transparent_65%)] bg-[#F7F7F4]">
+          <div className="max-w-[1140px] mx-auto px-6 pt-14 pb-16 sm:pt-20 sm:pb-20">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-              <div className="lg:col-span-6 animate-fade-up">
-                <h1 className="text-[42px] sm:text-[56px] font-bold leading-[1.08] tracking-tight text-[#202522]">
+              <div className="lg:col-span-6">
+                <h1 className="text-[38px] sm:text-[50px] font-bold leading-[1.1] tracking-tight text-[#202522]">
                   Smart roster scheduling,{" "}
-                  <span className="bg-gradient-to-r from-[#176B60] via-[#1C8274] to-[#2A7B4F] bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-[#176B60] via-[#1B7F72] to-[#2A7B4F] bg-clip-text text-transparent">
                     without blind spots.
                   </span>
                 </h1>
-              <p className="mt-6 text-[18px] sm:text-[19px] leading-[1.65] text-[#5A635E] max-w-lg">
+              <p className="mt-5 text-[17px] sm:text-[18px] leading-[1.6] text-[#5A635E] max-w-lg">
                 Plan, validate, and manage monthly schedules across 32 employees
-                and 20 D2C brands—catching coverage gaps and capacity limits
+                and 20 D2C brands - catching coverage gaps and capacity limits
                 before you publish.
               </p>
 
-              <div className="mt-9 flex flex-wrap items-center gap-3.5">
+              <div className="mt-8 flex flex-wrap items-center gap-3.5">
                 <Link href="/login">
-                  <Button className="rounded-lg px-6 py-3 text-[15px] min-h-[46px]">
+                  <Button className="rounded-[6px] px-5 py-2.5 text-[14px] min-h-[42px]">
                     Open Workspace
                     <ArrowRight className="w-4 h-4" />
                   </Button>
@@ -158,23 +176,21 @@ export function LandingPage({
                   variant="secondary"
                   loading={loading}
                   onClick={handleViewerDemo}
-                  className="rounded-lg px-6 py-3 text-[15px] min-h-[46px]"
+                  className="rounded-[6px] px-5 py-2.5 text-[14px] min-h-[42px]"
                 >
                   Try Read-Only Demo
                 </Button>
               </div>
             </div>
 
-            <div className="lg:col-span-6 animate-fade-up animate-delay-1">
-              <TiltCard className="rounded-2xl" maxTilt={4}>
-                <div className="group rounded-2xl overflow-hidden bg-white shadow-[0_14px_44px_rgba(32,37,34,0.09)] border border-[#E0E2DC]">
-                  <img
-                    src="/hero-ops-desk.jpg"
-                    alt="Modern operations workspace"
-                    className="w-full h-[300px] sm:h-[400px] object-cover block transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                  />
-                </div>
-              </TiltCard>
+            <div className="lg:col-span-6">
+              <div className="rounded-[6px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(32,37,34,0.06)] border border-[#E0E2DC]">
+                <img
+                  src="/hero-ops-desk.jpg"
+                  alt="Modern operations workspace"
+                  className="w-full h-[280px] sm:h-[380px] object-cover block"
+                />
+              </div>
             </div>
           </div>
 
@@ -211,136 +227,234 @@ export function LandingPage({
                 </p>
               </div>
 
-              {/* Pill Tabs */}
-              <div className="flex justify-center gap-2 mb-8 flex-wrap">
-                {(
-                  [
-                    { id: "roster", label: "Monthly Roster" },
-                    { id: "conflicts", label: "Conflict Guard" },
-                    { id: "impact", label: "Change Impact" },
-                  ] as const
-                ).map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setTab(item.id)}
-                    className={`px-4 py-2 rounded-lg text-[14px] font-medium transition-all duration-200 cursor-pointer ${
-                      tab === item.id
-                        ? "bg-[#176B60] text-white shadow-xs"
-                        : "bg-[#F7F7F4] text-[#5A635E] hover:text-[#202522]"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+              {/* Segmented Tabs */}
+              <div className="flex justify-center mb-6">
+                <div className="inline-flex p-1 rounded-[6px] bg-[#EFEFEA] border border-[#E0E2DC] gap-1 flex-wrap justify-center">
+                  {(
+                    [
+                      { id: "roster", label: "Monthly Roster" },
+                      { id: "conflicts", label: "Conflict Guard" },
+                      { id: "impact", label: "Change Impact" },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setTab(item.id)}
+                      className={`px-4 py-1.5 rounded-[4px] text-[13px] font-medium transition-all duration-150 cursor-pointer ${
+                        tab === item.id
+                          ? "bg-white text-[#202522] shadow-[0_1px_2px_rgba(32,37,34,0.06)] border border-[#E0E2DC]"
+                          : "text-[#5A635E] hover:text-[#202522] border border-transparent"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {/* Clean Preview Surface */}
-              <TiltCard className="rounded-2xl" maxTilt={2}>
-                <div className="rounded-2xl border border-[#E0E2DC] bg-[#F7F7F4]/60 p-5 sm:p-8 shadow-[0_10px_36px_rgba(32,37,34,0.06)]">
+              {/* Clean Enterprise Preview Frame */}
+              <div className="rounded-[8px] border border-[#E0E2DC] bg-white shadow-[0_4px_20px_rgba(32,37,34,0.05)] overflow-hidden">
+                <div className="bg-[#F7F7F4] border-b border-[#E0E2DC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                  <div className="flex items-center gap-3 text-[#202522] font-medium">
+                    <span>December 2026</span>
+                    <span className="text-[#CBD0C9]">|</span>
+                    <span className="text-[#5A635E] font-normal">Pod Alpha · 32 Employees</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-[4px] bg-[#176B60]/10 text-[#176B60] font-mono-data text-[11px] border border-[#176B60]/20">
+                    1,208 / 1,216 Open Slots Covered
+                  </span>
+                </div>
+
                 {tab === "roster" && (
-                  <div className="space-y-3 animate-fade-up">
-                    {PREVIEW_ROWS.map((row) => (
-                      <div
-                        key={row.emp}
-                        className="bg-white rounded-xl p-4 border border-[#E0E2DC]/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                      >
-                        <div>
-                          <div className="text-[15px] font-medium text-[#202522]">
-                            {row.emp}
-                          </div>
-                          <div className="text-[13px] text-[#5A635E] mt-0.5">
-                            {row.meta}
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-5 gap-2">
-                          {row.cells.map((c, i) => (
-                            <button
-                              key={i}
-                              type="button"
-                              onClick={() => setNote(c.note)}
-                              onMouseEnter={() => setNote(c.note)}
-                              className={`w-10 h-10 rounded-lg font-medium text-[14px] flex items-center justify-center transition-transform duration-150 hover:scale-105 cursor-pointer ${c.cls}`}
-                            >
-                              {c.g}
-                            </button>
+                  <div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-[#E0E2DC] bg-[#FAFAF8] text-[11px] font-mono-data uppercase tracking-wider text-[#5A635E]">
+                            <th className="py-2.5 px-4 font-medium">Employee / Assignment</th>
+                            <th className="py-2.5 px-2.5 text-center font-medium">Tue 22</th>
+                            <th className="py-2.5 px-2.5 text-center font-medium">Wed 23</th>
+                            <th className="py-2.5 px-2.5 text-center font-medium">Thu 24</th>
+                            <th className="py-2.5 px-2.5 text-center font-medium">Fri 25</th>
+                            <th className="py-2.5 px-2.5 text-center font-medium">Sat 26</th>
+                            <th className="py-2.5 px-4 text-right font-medium">Load</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E0E2DC]/80 text-[13px]">
+                          {PREVIEW_ROWS.map((row) => (
+                            <tr key={row.code} className="hover:bg-[#F7F7F4]/60 transition-colors">
+                              <td className="py-3 px-4">
+                                <div className="flex items-center gap-2.5">
+                                  <span className="px-1.5 py-0.5 rounded-[4px] bg-[#F7F7F4] border border-[#E0E2DC] font-mono-data text-[11px] text-[#202522]">
+                                    {row.code}
+                                  </span>
+                                  <div>
+                                    <div className="font-medium text-[#202522] leading-tight">
+                                      {row.emp}
+                                    </div>
+                                    <div className="text-[12px] text-[#5A635E] mt-0.5">
+                                      {row.meta}
+                                    </div>
+                                  </div>
+                                </div>
+                              </td>
+                              {row.cells.map((c, i) => (
+                                <td key={i} className="py-2.5 px-2 text-center">
+                                  <button
+                                    type="button"
+                                    onClick={() => setNote(c.note)}
+                                    onMouseEnter={() => setNote(c.note)}
+                                    className={`min-w-[58px] px-2 py-1.5 rounded-[4px] border font-mono-data text-[11px] font-medium transition-colors cursor-pointer ${c.cls}`}
+                                  >
+                                    {c.label}
+                                  </button>
+                                </td>
+                              ))}
+                              <td className="py-3 px-4 text-right font-mono-data text-[12px] text-[#202522]">
+                                {row.load}
+                              </td>
+                            </tr>
                           ))}
-                        </div>
-                      </div>
-                    ))}
-                    <div className="pt-2 text-[14px] text-[#176B60] font-medium text-center">
-                      {note}
+                        </tbody>
+                      </table>
+                    </div>
+                    <div className="bg-[#F7F7F4] border-t border-[#E0E2DC] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                      <span className="text-[#176B60] font-medium">{note}</span>
+                      <span className="text-[#5A635E] font-mono-data text-[11px]">
+                        Hover or click any cell to inspect
+                      </span>
                     </div>
                   </div>
                 )}
 
                 {tab === "conflicts" && (
-                  <div className="bg-white rounded-xl p-6 border border-[#E0E2DC] space-y-4 animate-fade-up">
-                    <div className="flex items-center justify-between flex-wrap gap-3">
+                  <div className="p-5 space-y-4">
+                    <div className="flex items-center justify-between flex-wrap gap-3 pb-4 border-b border-[#E0E2DC]">
                       <div>
-                        <div className="text-[16px] font-medium text-[#202522]">
-                          Publish Blocked — B04 Zest Protein
+                        <div className="text-[15px] font-semibold text-[#202522]">
+                          Publish Gate &amp; Validation Ledger
                         </div>
-                        <p className="text-[14px] text-[#5A635E] mt-1">
-                          Sole assigned employee E04 has no backup for Sunday weekly offs.
+                        <p className="text-[13px] text-[#5A635E] mt-0.5">
+                          Independent validator recomputes coverage, capacity, and shift rules from persisted entries.
                         </p>
                       </div>
-                      <span className="px-3 py-1.5 rounded-lg bg-[#B83227]/10 text-[#B83227] text-[13px] font-medium">
-                        HTTP 422 Blocked
+                      <span className="px-2.5 py-1 rounded-[4px] bg-[#B83227]/10 text-[#B83227] border border-[#B83227]/25 text-[12px] font-mono-data font-medium">
+                        Publish Blocked (HTTP 422)
                       </span>
                     </div>
-                    <div className="pt-3 border-t border-[#E0E2DC] text-[14px] text-[#5A635E]">
-                      Assign floater E25 as backup in Brands &amp; Processes and regenerate to clear.
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left border-collapse text-[13px]">
+                        <thead>
+                          <tr className="border-b border-[#E0E2DC] text-[11px] font-mono-data uppercase tracking-wider text-[#5A635E]">
+                            <th className="py-2 pr-4 font-medium">Brand / Process</th>
+                            <th className="py-2 px-3 font-medium">Rule Check</th>
+                            <th className="py-2 px-3 font-medium">Staffing</th>
+                            <th className="py-2 px-3 font-medium">Severity</th>
+                            <th className="py-2 pl-3 text-right font-medium">Resolution</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E0E2DC]/80">
+                          <tr>
+                            <td className="py-3 pr-4 font-medium text-[#202522]">B04 Zest Protein · CS &amp; ACC</td>
+                            <td className="py-3 px-3 font-mono-data text-[12px] text-[#5A635E]">NO_COVER_FOR_WEEKLY_OFF</td>
+                            <td className="py-3 px-3 font-mono-data text-[#B83227]">0 / 1</td>
+                            <td className="py-3 px-3"><span className="px-2 py-0.5 rounded-[4px] bg-[#B83227]/10 text-[#B83227] text-[11px] font-mono-data">CRITICAL</span></td>
+                            <td className="py-3 pl-3 text-right text-[12px] text-[#176B60] font-medium">Assign E25 Backup</td>
+                          </tr>
+                          <tr>
+                            <td className="py-3 pr-4 font-medium text-[#202522]">B17 Nordwave · CS (Sat)</td>
+                            <td className="py-3 px-3 font-mono-data text-[12px] text-[#5A635E]">CAPACITY_CAP_1_0</td>
+                            <td className="py-3 px-3 font-mono-data text-[#B7791F]">1 / 2</td>
+                            <td className="py-3 px-3"><span className="px-2 py-0.5 rounded-[4px] bg-[#B7791F]/12 text-[#B7791F] text-[11px] font-mono-data">CAPACITY</span></td>
+                            <td className="py-3 pl-3 text-right text-[12px] text-[#5A635E]">E07 at 0.80 + 0.40 &gt; 1.00</td>
+                          </tr>
+                          <tr>
+                            <td className="py-3 pr-4 font-medium text-[#202522]">B01 Lumora · NDR (25 Dec)</td>
+                            <td className="py-3 px-3 font-mono-data text-[12px] text-[#5A635E]">DXH_HOLIDAY_CLOSED</td>
+                            <td className="py-3 px-3 font-mono-data text-[#2A7B4F]">0 / 0</td>
+                            <td className="py-3 px-3"><span className="px-2 py-0.5 rounded-[4px] bg-[#2A7B4F]/10 text-[#2A7B4F] text-[11px] font-mono-data">PASS</span></td>
+                            <td className="py-3 pl-3 text-right text-[12px] text-[#5A635E]">Closed per brand calendar</td>
+                          </tr>
+                        </tbody>
+                      </table>
                     </div>
                   </div>
                 )}
 
                 {tab === "impact" && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-fade-up">
-                    <div className="bg-white rounded-xl p-5 border border-[#E0E2DC]">
-                      <div className="text-[13px] text-[#5A635E]">
-                        Leave Simulation · E01 (9 Dec)
+                  <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="rounded-[6px] p-4 border border-[#E0E2DC] bg-[#FAFAF8]">
+                      <div className="text-[11px] font-mono-data uppercase tracking-wider text-[#5A635E]">
+                        Leave Simulation · E01 (2026-12-09)
                       </div>
-                      <div className="text-[17px] font-medium text-[#202522] mt-1">
-                        Floater E25 Ranked Feasible
+                      <div className="text-[15px] font-semibold text-[#202522] mt-1">
+                        3 Processes Uncovered on B01 Lumora
                       </div>
-                      <p className="text-[14px] text-[#5A635E] mt-2 leading-relaxed">
-                        Covers B01 CS, ACC, and NDR at 1.00 total daily load with zero shift overlap.
-                      </p>
+                      <div className="mt-3 space-y-2 text-[13px]">
+                        <div className="flex justify-between py-1.5 border-b border-[#E0E2DC]">
+                          <span className="text-[#202522]">B01 CS (ALL_365)</span>
+                          <span className="font-mono-data text-[#B83227]">0 / 1 · 0.40 load</span>
+                        </div>
+                        <div className="flex justify-between py-1.5 border-b border-[#E0E2DC]">
+                          <span className="text-[#202522]">B01 ACC (ALL_365)</span>
+                          <span className="font-mono-data text-[#B83227]">0 / 1 · 0.30 load</span>
+                        </div>
+                        <div className="flex justify-between py-1.5">
+                          <span className="text-[#202522]">B01 NDR (DXH)</span>
+                          <span className="font-mono-data text-[#B83227]">0 / 1 · 0.30 load</span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="bg-white rounded-xl p-5 border border-[#E0E2DC]">
-                      <div className="text-[13px] text-[#5A635E]">
-                        Leave Simulation · E05 (12 Dec)
+                    <div className="rounded-[6px] p-4 border border-[#E0E2DC] bg-white">
+                      <div className="text-[11px] font-mono-data uppercase tracking-wider text-[#5A635E]">
+                        Capacity &amp; Shift Compatibility Ranking
                       </div>
-                      <div className="text-[17px] font-medium text-[#202522] mt-1">
-                        Capacity Guard Triggered
+                      <div className="text-[15px] font-semibold text-[#202522] mt-1">
+                        Ranked Replacement Candidates
                       </div>
-                      <p className="text-[14px] text-[#5A635E] mt-2 leading-relaxed">
-                        E07 already carries 0.80 load; adding 0.40 exceeds 1.00 daily cap and is rejected.
-                      </p>
+                      <div className="mt-3 space-y-2.5 text-[13px]">
+                        <div className="p-2.5 rounded-[4px] border border-[#2A7B4F]/30 bg-[#2A7B4F]/5">
+                          <div className="flex items-center justify-between font-medium text-[#202522]">
+                            <span>E25 Rohan Bhat (Pod Alpha Floater)</span>
+                            <span className="text-[11px] font-mono-data text-[#2A7B4F]">FEASIBLE</span>
+                          </div>
+                          <div className="text-[12px] text-[#5A635E] mt-0.5">
+                            0.00 existing load + 1.00 = 1.00 daily cap · Same shift window
+                          </div>
+                        </div>
+                        <div className="p-2.5 rounded-[4px] border border-[#E0E2DC] bg-[#F7F7F4]">
+                          <div className="flex items-center justify-between font-medium text-[#202522]">
+                            <span>E07 (B17 Nordwave Scenario)</span>
+                            <span className="text-[11px] font-mono-data text-[#B83227]">REJECTED</span>
+                          </div>
+                          <div className="text-[12px] text-[#5A635E] mt-0.5">
+                            0.80 existing load + 0.40 CS exceeds 1.00 daily cap
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}
-                </div>
-              </TiltCard>
+              </div>
             </RevealOnScroll>
           </div>
         </section>
 
-        {/* Section 3: Dark Contrast Signal Band (Gridwise-inspired) */}
+        {/* Section 3: Contrast Signal Band */}
         <section className="max-w-[1140px] mx-auto px-6 pt-16 sm:pt-20">
           <RevealOnScroll>
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#131A17] via-[#182420] to-[#112A24] border border-white/10 shadow-[0_20px_50px_rgba(19,26,23,0.18)] text-white p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="rounded-xl bg-gradient-to-br from-[#131A17] via-[#182420] to-[#112A24] border border-white/10 shadow-[0_16px_40px_rgba(19,26,23,0.16)] text-white p-8 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
               <div className="lg:col-span-6">
-                <h2 className="text-[28px] sm:text-[36px] font-bold leading-tight tracking-tight">
+                <h2 className="text-[28px] sm:text-[34px] font-bold leading-tight tracking-tight">
                   Catch gaps sooner.{" "}
                   <span className="bg-gradient-to-r from-[#5CD6C0] to-[#7AE5A6] bg-clip-text text-transparent">
                     Publish with confidence.
                   </span>
                 </h2>
-                <p className="mt-4 text-[16px] leading-relaxed text-white/75 max-w-md">
+                <p className="mt-4 text-[15px] leading-relaxed text-white/75 max-w-md">
                   Rotabase continuously checks coverage, capacity caps, and shift
-                  overlaps—surfacing exact blockers before clients feel them.
+                  overlaps - surfacing exact blockers before clients feel them.
                 </p>
               </div>
               <div className="lg:col-span-6 space-y-3">
@@ -386,20 +500,18 @@ export function LandingPage({
           </RevealOnScroll>
         </section>
 
-        {/* Section 4: Visual Split — Operations Team */}
-        <section id="teams" className="max-w-[1140px] mx-auto px-6 py-20 sm:py-28">
+        {/* Section 4: Visual Split - Operations Team */}
+        <section id="teams" className="max-w-[1140px] mx-auto px-6 py-20 sm:py-24">
           <RevealOnScroll>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               <div className="lg:col-span-6">
-                <TiltCard className="rounded-2xl" maxTilt={4}>
-                  <div className="group rounded-2xl overflow-hidden bg-white shadow-[0_14px_44px_rgba(32,37,34,0.09)] border border-[#E0E2DC]">
-                    <img
-                      src="/team-pod-collab.jpg"
-                      alt="Operations team collaborating"
-                      className="w-full h-[280px] sm:h-[360px] object-cover block transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                    />
-                  </div>
-                </TiltCard>
+                <div className="rounded-[6px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(32,37,34,0.06)] border border-[#E0E2DC]">
+                  <img
+                    src="/team-pod-collab.jpg"
+                    alt="Operations team collaborating"
+                    className="w-full h-[280px] sm:h-[360px] object-cover block"
+                  />
+                </div>
               </div>
 
               <div className="lg:col-span-6 space-y-6">
@@ -451,7 +563,7 @@ export function LandingPage({
         {/* Section 4: Minimal Bottom CTA */}
         <section className="max-w-[1140px] mx-auto px-6 pb-20">
           <RevealOnScroll>
-            <div className="rounded-2xl bg-gradient-to-r from-[#176B60] via-[#145E54] to-[#0E4A42] shadow-[0_16px_40px_rgba(23,107,96,0.22)] text-white p-8 sm:p-12 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="rounded-xl bg-gradient-to-r from-[#176B60] via-[#145E54] to-[#0E4A42] shadow-[0_12px_32px_rgba(23,107,96,0.2)] text-white p-8 sm:p-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div>
                 <h2 className="text-[26px] sm:text-[32px] font-medium leading-tight">
                   Inspect the live December 2026 roster.

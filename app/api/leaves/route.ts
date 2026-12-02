@@ -2,22 +2,26 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { db, leaveRequests, rosters } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { db, employees, leaveRequests, rosters } from "@/db";
+import { apiError, isValidDate, requireUser } from "@/lib/api-utils";
 import {
   logAudit,
   markCurrentDraftNeedsRevalidation,
   runImpactAnalysis,
 } from "@/services/roster-service";
 
-const createLeaveSchema = z.object({
-  employeeId: z.string().uuid(),
-  dateFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  dateTo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  type: z.string().default("planned"),
-  status: z.enum(["requested", "approved"]).default("requested"),
-  reason: z.string().max(300).optional(),
-});
+const createLeaveSchema = z
+  .object({
+    employeeId: z.string().uuid(),
+    dateFrom: z.string().refine(isValidDate, "Invalid dateFrom"),
+    dateTo: z.string().refine(isValidDate, "Invalid dateTo"),
+    type: z.enum(["planned", "sick", "emergency", "casual"]).default("planned"),
+    status: z.enum(["requested", "approved"]).default("requested"),
+    reason: z.string().max(300).optional(),
+  })
+  .refine((d) => d.dateFrom <= d.dateTo, {
+    message: "dateFrom must be on or before dateTo",
+  });
 
 const patchLeaveSchema = z.object({
   id: z.string().uuid(),
@@ -38,6 +42,9 @@ export async function POST(req: NextRequest) {
 
   const parsed = createLeaveSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return apiError(400, "Invalid leave payload", parsed.error.flatten());
+
+  const [emp] = await db.select().from(employees).where(eq(employees.id, parsed.data.employeeId));
+  if (!emp) return apiError(404, "Employee not found");
 
   const [created] = await db
     .insert(leaveRequests)

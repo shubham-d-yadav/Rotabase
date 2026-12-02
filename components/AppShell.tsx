@@ -123,7 +123,7 @@ export function AppShell({
           </div>
         </Link>
 
-        <nav className="flex-1 py-3 px-2 space-y-0.5 overflow-y-auto">
+        <nav className="flex-1 py-3 px-2.5 space-y-1 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -132,10 +132,10 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 title={item.label}
-                className={`flex items-center gap-2.5 px-2.5 py-2 rounded-[4px] text-[13px] transition-colors duration-120 ${
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-[8px] text-[13px] transition-all duration-150 ${
                   active
-                    ? "bg-[#176B60]/10 text-[#176B60] font-medium border border-[#176B60]/25"
-                    : "text-[#5A635E] hover:text-[#202522] hover:bg-[#F7F7F4] border border-transparent"
+                    ? "bg-[#176B60]/10 text-[#176B60] font-semibold border border-[#176B60]/20"
+                    : "text-[#5A635E] hover:text-[#202522] hover:bg-[#F6F7FA] border border-transparent"
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -145,10 +145,10 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="p-2 lg:p-3 border-t border-[#E0E2DC] space-y-2">
+        <div className="p-2.5 lg:p-3 border-t border-[#E6E8EF] space-y-2">
           <button
             onClick={() => setCmdOpen(true)}
-            className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-[4px] border border-[#E0E2DC] text-[12px] text-[#5A635E] hover:bg-[#F7F7F4] cursor-pointer"
+            className="w-full flex items-center justify-between px-3 py-2 rounded-[8px] border border-[#E6E8EF] bg-[#FAFBFD] text-[12px] text-[#5A635E] hover:bg-[#F0F2F7] transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-1.5">
               <Search className="w-3.5 h-3.5" />
@@ -202,16 +202,16 @@ export function AppShell({
 
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#E0E2DC] flex items-center justify-around py-1.5 z-40"
+        className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#E0E2DC] flex items-center overflow-x-auto py-1.5 px-2 gap-1 z-40"
       >
-        {NAV_ITEMS.slice(0, 5).map((item) => {
+        {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 text-[10px] ${
+              className={`flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] shrink-0 whitespace-nowrap ${
                 active ? "text-[#176B60] font-medium" : "text-[#5A635E]"
               }`}
             >
@@ -220,6 +220,14 @@ export function AppShell({
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] shrink-0 whitespace-nowrap text-[#B83227] cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+          <span>Sign out</span>
+        </button>
       </nav>
 
       {cmdOpen && (

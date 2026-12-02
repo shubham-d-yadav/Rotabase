@@ -85,7 +85,7 @@ export default function OverviewPage() {
         fetch("/api/leaves"),
         fetch("/api/employees"),
         fetch("/api/pods"),
-        fetch("/api/audit"),
+        sessJson.user.role === "manager" ? fetch("/api/audit") : Promise.resolve(null),
       ]);
       if (!rosterRes.ok) throw new Error("Failed to load roster overview");
       const rosterJson = await rosterRes.json();
@@ -93,7 +93,7 @@ export default function OverviewPage() {
       const lrJson = await lrRes.json();
       const empJson = await empRes.json();
       const podJson = await podRes.json();
-      const auditJson = auditRes.ok ? await auditRes.json() : { audit: [] };
+      const auditJson = auditRes && auditRes.ok ? await auditRes.json() : { audit: [] };
 
       let version = null;
       let conflicts = [];

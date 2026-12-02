@@ -229,7 +229,7 @@ export default function ConflictsPage() {
                         {c.code}
                       </td>
                       <td className="px-3 py-2.5 font-mono-data text-[12px]">
-                        {c.date ?? "—"}
+                        {c.date ?? "-"}
                       </td>
                       <td className="px-3 py-2.5 font-mono-data text-[12px]">
                         {c.required !== null && c.actual !== null

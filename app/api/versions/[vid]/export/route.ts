@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db, employees, pods } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, csvEscape, isValidUuid, requireUser } from "@/lib/api-utils";
 import { loadVersionEntries } from "@/services/roster-service";
 
 export async function GET(
@@ -10,6 +10,7 @@ export async function GET(
   const auth = await requireUser(req);
   if ("response" in auth) return auth.response;
   const { vid } = await context.params;
+  if (!isValidUuid(vid)) return apiError(400, "Invalid version id");
 
   const entries = await loadVersionEntries(vid);
   if (entries.length === 0) return apiError(404, "Version not found or empty");
@@ -31,14 +32,14 @@ export async function GET(
     const totalLoad = e.allocations.reduce((s, a) => s + a.loadUnits, 0).toFixed(2);
     lines.push(
       [
-        e.date,
-        emp?.code ?? "",
-        `"${(emp?.name ?? "").replace(/"/g, '""')}"`,
-        `"${podName}"`,
-        e.state,
-        e.isLocked ? "YES" : "NO",
-        `"${allocStr}"`,
-        totalLoad,
+        csvEscape(e.date),
+        csvEscape(emp?.code ?? ""),
+        csvEscape(emp?.name ?? ""),
+        csvEscape(podName),
+        csvEscape(e.state),
+        csvEscape(e.isLocked ? "YES" : "NO"),
+        csvEscape(allocStr),
+        csvEscape(totalLoad),
       ].join(",")
     );
   }

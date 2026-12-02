@@ -22,10 +22,10 @@ export function Button({
   loading?: boolean;
 }) {
   const base =
-    "inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded-[4px] transition-all duration-150 ease-out active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-[32px]";
+    "inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-[13px] font-medium rounded-[8px] transition-all duration-150 ease-out active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-h-[34px]";
   const styles = {
     primary:
-      "bg-[#176B60] text-white hover:bg-[#12564D] border border-[#176B60] shadow-xs",
+      "bg-gradient-to-b from-[#1A786B] to-[#145E54] text-white hover:from-[#156459] hover:to-[#104E45] border border-[#145E54] shadow-xs",
     secondary:
       "bg-white text-[#202522] border border-[#D4D8D1] hover:bg-[#F7F7F4] shadow-xs",
     destructive:
@@ -114,7 +114,7 @@ export function StatusChip({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium border rounded-[4px] font-mono-data ${item.cls}`}
+      className={`inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-medium border rounded-full font-mono-data ${item.cls}`}
     >
       {item.icon}
       {item.label}
@@ -138,17 +138,17 @@ export function Drawer({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-[#202522]/30"
+      className="fixed inset-0 z-50 flex justify-end bg-[#171a22]/35 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label={title}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-[480px] h-full bg-white border-l border-[#E0E2DC] flex flex-col shadow-lg"
+        className="w-full max-w-[480px] h-full bg-white border-l border-[#E6E8EF] md:rounded-l-2xl flex flex-col shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between px-5 py-4 border-b border-[#E0E2DC]">
+        <div className="flex items-start justify-between px-5 py-4 border-b border-[#E6E8EF]">
           <div>
             <h2 className="text-[16px] font-semibold text-[#202522]">{title}</h2>
             {subtitle && (
@@ -160,7 +160,7 @@ export function Drawer({
           <button
             onClick={onClose}
             aria-label="Close drawer"
-            className="p-1.5 rounded-[4px] text-[#5A635E] hover:text-[#202522] hover:bg-[#F7F7F4] cursor-pointer"
+            className="p-1.5 rounded-[8px] text-[#5A635E] hover:text-[#202522] hover:bg-[#F7F7F4] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -181,7 +181,7 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="flex items-center justify-between gap-3 px-4 py-3 bg-white border border-[#B83227]/60 rounded-[4px] text-[13px] text-[#B83227] shadow-xs"
+      className="flex items-center justify-between gap-3 px-4 py-3 bg-white border border-[#B83227]/45 rounded-[10px] text-[13px] text-[#B83227] shadow-xs"
     >
       <div className="flex items-center gap-2">
         <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -223,7 +223,7 @@ export function Legend() {
     { glyph: "H", label: "Holiday", cls: "text-[#345982]" },
     { glyph: "L", label: "Leave", cls: "text-[#B7791F]" },
     { glyph: "C", label: "Comp-Off", cls: "text-[#345982]" },
-    { glyph: "—", label: "Unavailable", cls: "text-[#5A635E]" },
+    { glyph: "-", label: "Unavailable", cls: "text-[#5A635E]" },
     {
       glyph: "▲",
       label: "Coverage Gap",

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { publishRosterVersion } from "@/services/roster-service";
 
 export async function POST(
@@ -9,18 +9,15 @@ export async function POST(
   const auth = await requireUser(req, "manager");
   if ("response" in auth) return auth.response;
   const { vid } = await context.params;
+  if (!isValidUuid(vid)) return apiError(400, "Invalid version id");
 
   try {
     const result = await publishRosterVersion(vid, auth.user.email);
     if (!result.published) {
-      return NextResponse.json(
-        {
-          error: "Cannot publish roster while CRITICAL conflicts remain open",
-          criticalCount: result.criticals.length,
-          conflicts: result.criticals,
-        },
-        { status: 422 }
-      );
+      return apiError(422, "Cannot publish roster while CRITICAL conflicts remain open", {
+        criticalCount: result.criticals.length,
+        conflicts: result.criticals,
+      });
     }
     return NextResponse.json({ published: true, versionId: vid });
   } catch (err) {

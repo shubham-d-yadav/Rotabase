@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { applyOrPreviewEdits } from "@/services/roster-service";
 
 const editSchema = z.object({
@@ -39,14 +39,16 @@ export async function PATCH(
   const auth = await requireUser(req, "manager");
   if ("response" in auth) return auth.response;
   const { vid } = await context.params;
+  if (!isValidUuid(vid)) return apiError(400, "Invalid version id");
 
   const ifMatch = req.headers.get("if-match");
-  if (!ifMatch) {
+  const cleanedIfMatch = ifMatch ? ifMatch.replace(/"/g, "").trim() : "";
+  if (!cleanedIfMatch) {
     return apiError(400, "If-Match version number header is required");
   }
-  const expectedVersionNo = Number(ifMatch.replace(/"/g, ""));
-  if (!Number.isInteger(expectedVersionNo)) {
-    return apiError(400, "If-Match must be an integer version number");
+  const expectedVersionNo = Number(cleanedIfMatch);
+  if (!Number.isInteger(expectedVersionNo) || expectedVersionNo < 1) {
+    return apiError(400, "If-Match must be a positive integer version number");
   }
 
   const parsed = editSchema.safeParse(await req.json().catch(() => null));

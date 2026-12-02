@@ -35,9 +35,18 @@ export function signSession(user: Omit<SessionUser, "exp">): string {
   return `${encoded}.${sig}`;
 }
 
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const hashA = crypto.createHash("sha256").update(a).digest();
+  const hashB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
 export function verifySessionToken(token: string | undefined): SessionUser | null {
-  if (!token || !token.includes(".")) return null;
-  const [encoded, sig] = token.split(".");
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  if (!encoded || !sig) return null;
   const expected = crypto
     .createHmac("sha256", getSecret())
     .update(encoded)
@@ -49,9 +58,17 @@ export function verifySessionToken(token: string | undefined): SessionUser | nul
   try {
     const parsed = JSON.parse(
       Buffer.from(encoded, "base64url").toString("utf8")
-    ) as SessionUser;
-    if (parsed.exp < Date.now()) return null;
-    return parsed;
+    ) as Partial<SessionUser>;
+    if (
+      typeof parsed.exp !== "number" ||
+      parsed.exp < Date.now() ||
+      typeof parsed.email !== "string" ||
+      typeof parsed.name !== "string" ||
+      (parsed.role !== "manager" && parsed.role !== "viewer")
+    ) {
+      return null;
+    }
+    return parsed as SessionUser;
   } catch {
     return null;
   }
@@ -75,7 +92,7 @@ export function authenticateCredentials(
   if (
     managerPassword &&
     email.toLowerCase() === managerEmail.toLowerCase() &&
-    password === managerPassword
+    timingSafeEqualStr(password, managerPassword)
   ) {
     return { email: managerEmail, name: "Operations Manager", role: "manager" };
   }
@@ -83,7 +100,7 @@ export function authenticateCredentials(
   if (
     viewerPassword &&
     email.toLowerCase() === viewerEmail.toLowerCase() &&
-    password === viewerPassword
+    timingSafeEqualStr(password, viewerPassword)
   ) {
     return { email: viewerEmail, name: "Operations Viewer", role: "viewer" };
   }

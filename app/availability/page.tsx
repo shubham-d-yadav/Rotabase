@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
+import { AvailabilityCalendar } from "@/components/AvailabilityCalendar";
 import { Button, ErrorBanner, StatusChip } from "@/components/ui";
 import { Check, Plus, X } from "lucide-react";
 
@@ -15,21 +16,10 @@ interface Leave {
   reason: string | null;
 }
 
-function getCalendarCells(month: string) {
-  const [y, m] = month.split("-").map(Number);
-  const firstDay = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
-  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const cells: Array<string | null> = [];
-  for (let i = 0; i < firstDay; i++) cells.push(null);
-  for (let d = 1; d <= daysInMonth; d++) {
-    cells.push(`${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
-  }
-  return cells;
-}
-
 export default function AvailabilityPage() {
-  const [month, setMonth] = useState("2026-12");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [role, setRole] = useState<"manager" | "viewer">("viewer");
+  const [loading, setLoading] = useState(true);
   const [leaves, setLeaves] = useState<Leave[]>([]);
   const [holidays, setHolidays] = useState<
     Array<{ id: string; date: string; name: string; scopeBrandId: string | null }>
@@ -57,21 +47,25 @@ export default function AvailabilityPage() {
   const [holName, setHolName] = useState("");
 
   const load = useCallback(async () => {
+    setLoading(true);
     try {
-      const [lRes, hRes, cRes, eRes, bRes] = await Promise.all([
+      const [sRes, lRes, hRes, cRes, eRes, bRes] = await Promise.all([
+        fetch("/api/auth/session"),
         fetch("/api/leaves"),
         fetch("/api/holidays"),
         fetch("/api/comp-offs"),
         fetch("/api/employees"),
         fetch("/api/brands"),
       ]);
-      const [lJ, hJ, cJ, eJ, bJ] = await Promise.all([
+      const [sJ, lJ, hJ, cJ, eJ, bJ] = await Promise.all([
+        sRes.ok ? sRes.json() : { user: null },
         lRes.json(),
         hRes.json(),
         cRes.json(),
         eRes.json(),
         bRes.json(),
       ]);
+      setRole(sJ.user?.role === "manager" ? "manager" : "viewer");
       setLeaves(lJ.leaves ?? []);
       setHolidays(hJ.holidays ?? []);
       setCompOffs(cJ.compOffs ?? []);
@@ -79,6 +73,8 @@ export default function AvailabilityPage() {
       setBrands(bJ.brands ?? []);
     } catch {
       setError("Failed to load availability data");
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -146,7 +142,6 @@ export default function AvailabilityPage() {
 
   const empMap = new Map(employees.map((e) => [e.id, e]));
   const brandMap = new Map(brands.map((b) => [b.id, b]));
-  const calCells = getCalendarCells(month);
   const filteredLeaves =
     statusFilter === "ALL"
       ? leaves
@@ -156,17 +151,6 @@ export default function AvailabilityPage() {
     <AppShell
       title="Availability, Leaves & Holidays"
       subtitle="Monthly availability calendar, leave approvals with impact check, comp-offs, and holidays"
-      actions={
-        <select
-          aria-label="Calendar month"
-          value={month}
-          onChange={(e) => setMonth(e.target.value)}
-          className="px-2.5 py-1.5 text-[13px] font-mono-data bg-white border border-[#D4D8D1] rounded-[4px]"
-        >
-          <option value="2026-12">2026-12</option>
-          <option value="2027-01">2027-01</option>
-        </select>
-      }
     >
       {error && (
         <div className="mb-4">
@@ -182,93 +166,18 @@ export default function AvailabilityPage() {
       )}
 
       <div className="space-y-6">
-        {/* Monthly Availability Calendar */}
-        <div className="surface-card p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 className="text-[15px] font-semibold">
-              Monthly Time-Off &amp; Holiday Calendar ({month})
-            </h2>
-            <div className="flex flex-wrap gap-3 text-[11px] font-mono-data text-[#5A635E]">
-              <span className="text-[#345982]">■ Holiday</span>
-              <span className="text-[#2A7B4F]">■ Approved Leave</span>
-              <span className="text-[#B7791F]">■ Pending Leave</span>
-              <span className="text-[#176B60]">■ Comp-Off</span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-7 gap-1.5 text-[11px]">
-            {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((wd) => (
-              <div
-                key={wd}
-                className="font-mono-data font-semibold text-[#5A635E] px-1.5 py-1"
-              >
-                {wd}
-              </div>
-            ))}
-            {calCells.map((dateStr, idx) => {
-              if (!dateStr) {
-                return (
-                  <div
-                    key={`empty-${idx}`}
-                    className="min-h-[72px] bg-[#F7F7F4]/50 rounded-[4px]"
-                  />
-                );
-              }
-              const dayHols = holidays.filter((h) => h.date === dateStr);
-              const dayLeaves = leaves.filter(
-                (l) => dateStr >= l.dateFrom && dateStr <= l.dateTo
-              );
-              const dayCos = compOffs.filter((c) => c.redeemOn === dateStr);
-              return (
-                <div
-                  key={dateStr}
-                  className="min-h-[72px] p-1.5 border border-[#E0E2DC] rounded-[4px] bg-white space-y-1"
-                >
-                  <div className="font-mono-data font-medium text-[#202522]">
-                    {dateStr.slice(8)}
-                  </div>
-                  {dayHols.map((h) => (
-                    <div
-                      key={h.id}
-                      className="px-1 py-0.5 rounded-[2px] bg-[#345982]/10 text-[#345982] font-mono-data truncate"
-                      title={h.name}
-                    >
-                      H: {h.name}
-                    </div>
-                  ))}
-                  {dayLeaves.map((l) => {
-                    const emp = empMap.get(l.employeeId);
-                    const cls =
-                      l.status === "approved"
-                        ? "bg-[#2A7B4F]/10 text-[#2A7B4F]"
-                        : l.status === "requested"
-                        ? "bg-[#B7791F]/12 text-[#B7791F]"
-                        : "bg-[#E0E2DC] text-[#5A635E]";
-                    return (
-                      <div
-                        key={l.id}
-                        className={`px-1 py-0.5 rounded-[2px] font-mono-data truncate ${cls}`}
-                      >
-                        L: {emp?.code} ({l.status})
-                      </div>
-                    );
-                  })}
-                  {dayCos.map((c) => {
-                    const emp = empMap.get(c.employeeId);
-                    return (
-                      <div
-                        key={c.id}
-                        className="px-1 py-0.5 rounded-[2px] bg-[#176B60]/10 text-[#176B60] font-mono-data truncate"
-                      >
-                        C: {emp?.code}
-                      </div>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <AvailabilityCalendar
+          leaves={leaves}
+          holidays={holidays}
+          compOffs={compOffs}
+          employees={employees}
+          brands={brands}
+          role={role}
+          busy={busy}
+          loading={loading}
+          onApprove={(id) => void updateLeaveStatus(id, "approved")}
+          onReject={(id) => void updateLeaveStatus(id, "rejected")}
+        />
 
         {/* Leave Requests Table */}
         <div className="surface-card overflow-x-auto">
@@ -328,7 +237,7 @@ export default function AvailabilityPage() {
                         }
                       />
                     </td>
-                    <td className="px-3 py-2 text-[#5A635E]">{l.reason ?? "—"}</td>
+                    <td className="px-3 py-2 text-[#5A635E]">{l.reason ?? "-"}</td>
                     <td className="px-3 py-2">
                       {l.status === "requested" && (
                         <div className="flex gap-1.5">
@@ -363,7 +272,7 @@ export default function AvailabilityPage() {
             <h2 className="text-[14px] font-semibold mb-3">
               Public &amp; Brand Holidays
             </h2>
-            <form onSubmit={addHoliday} className="flex gap-2 mb-3">
+            <form onSubmit={addHoliday} className="flex flex-wrap gap-2 mb-3">
               <input
                 type="date"
                 required
@@ -420,7 +329,7 @@ export default function AvailabilityPage() {
                       {emp?.name}
                     </span>
                     <span className="font-mono-data text-[12px] text-[#176B60]">
-                      Redeem {c.redeemOn ?? "—"} ({c.status})
+                      Redeem {c.redeemOn ?? "-"} ({c.status})
                     </span>
                   </div>
                 );

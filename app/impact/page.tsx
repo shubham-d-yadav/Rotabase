@@ -196,7 +196,7 @@ function ImpactContent() {
           >
             {employees.map((e) => (
               <option key={e.id} value={e.id}>
-                {e.code} — {e.name}
+                {e.code} - {e.name}
               </option>
             ))}
           </select>
@@ -248,7 +248,7 @@ function ImpactContent() {
               <div className="text-[15px] font-semibold">{report.trigger}</div>
               {report.proposals[0] && (
                 <p className="text-[12px] text-[#5A635E] mt-0.5">
-                  Preview: {report.proposals[0].title} —{" "}
+                  Preview: {report.proposals[0].title} -{" "}
                   {report.proposals[0].resultingCriticalCount} critical conflict(s) after proposal
                 </p>
               )}
@@ -311,7 +311,7 @@ function ImpactContent() {
                 {report.candidatesByGap.map((g, i) => (
                   <div key={i} className="surface-card p-4">
                     <div className="font-mono-data font-semibold text-[13px] mb-2">
-                      {g.date} — {g.brandCode} {g.processCode}
+                      {g.date} - {g.brandCode} {g.processCode}
                     </div>
                     {g.candidates.length === 0 ? (
                       <p className="text-[12px] text-[#B83227]">

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidDate, isValidUuid, requireUser } from "@/lib/api-utils";
 import { getBackupCandidatesForDate } from "@/services/roster-service";
 
 export async function GET(
@@ -9,12 +9,14 @@ export async function GET(
   const auth = await requireUser(req);
   if ("response" in auth) return auth.response;
   const { vid } = await context.params;
+  if (!isValidUuid(vid)) return apiError(400, "Invalid version id");
+
   const { searchParams } = new URL(req.url);
   const date = searchParams.get("date");
   const bp = searchParams.get("bp");
 
-  if (!date || !bp) {
-    return apiError(400, "Query params date and bp are required");
+  if (!isValidDate(date) || !isValidUuid(bp)) {
+    return apiError(400, "Valid date (YYYY-MM-DD) and brand-process UUID (bp) are required");
   }
 
   try {

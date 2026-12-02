@@ -7,10 +7,10 @@ import {
   Drawer,
   EmptyState,
   ErrorBanner,
-  Legend,
   StatusChip,
 } from "@/components/ui";
 import {
+  AlertTriangle,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -90,13 +90,46 @@ interface ViewPayload {
   }>;
 }
 
-const STATE_GLYPH: Record<EntryState, { glyph: string; cls: string }> = {
-  WORK: { glyph: "●", cls: "text-[#0F5C5A]" },
-  WEEKLY_OFF: { glyph: "W", cls: "text-[#5B6070] bg-[#F6F4EF]" },
-  HOLIDAY: { glyph: "H", cls: "text-[#3B5B8C] bg-[#3B5B8C]/10" },
-  LEAVE: { glyph: "L", cls: "text-[#B7791F] bg-[#B7791F]/12" },
-  COMP_OFF: { glyph: "C", cls: "text-[#3B5B8C] bg-[#3B5B8C]/10" },
-  UNAVAILABLE: { glyph: "—", cls: "text-[#5B6070] bg-[#DDD8CC]/40" },
+const WEEKDAY_2 = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] as const;
+
+function getLocalToday(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+const STATE_CHIP: Record<
+  EntryState,
+  { letter: string; label: string; cls: string }
+> = {
+  WORK: { letter: "•", label: "Working", cls: "text-[#9AA39E]" },
+  WEEKLY_OFF: {
+    letter: "W",
+    label: "Weekly Off",
+    cls: "bg-[#E8E9EC] text-[#49505C]",
+  },
+  HOLIDAY: {
+    letter: "H",
+    label: "Holiday",
+    cls: "bg-[#E1ECFA] text-[#27518A]",
+  },
+  LEAVE: {
+    letter: "L",
+    label: "Approved Leave",
+    cls: "bg-[#FFF0CF] text-[#8A5200]",
+  },
+  COMP_OFF: {
+    letter: "C",
+    label: "Comp-Off",
+    cls: "bg-[#ECE6FC] text-[#5A3BB3]",
+  },
+  UNAVAILABLE: {
+    letter: "-",
+    label: "Unavailable",
+    cls: "bg-[#E0E2DC] text-[#5A635E]",
+  },
 };
 
 export default function RosterPage() {
@@ -104,8 +137,28 @@ export default function RosterPage() {
   const [viewKind, setViewKind] = useState<ViewKind>("company");
   const [refId, setRefId] = useState<string>("");
   const [search, setSearch] = useState("");
+  const [podFilter, setPodFilter] = useState("");
+  const [brandFilter, setBrandFilter] = useState("");
   const [sortBy, setSortBy] = useState<"code" | "name" | "workDays">("code");
   const [onlyConflicts, setOnlyConflicts] = useState(false);
+  const [onlyCoverageProblems, setOnlyCoverageProblems] = useState(true);
+  const [hoveredCell, setHoveredCell] = useState<{
+    employeeId: string;
+    date: string;
+  } | null>(null);
+  const [holidays, setHolidays] = useState<
+    Array<{ id: string; date: string; name: string; scopeBrandId: string | null }>
+  >([]);
+  const [leaves, setLeaves] = useState<
+    Array<{
+      id: string;
+      employeeId: string;
+      dateFrom: string;
+      dateTo: string;
+      status: string;
+    }>
+  >([]);
+  const [todayStr] = useState<string>(() => getLocalToday());
   const [eligibleAsgs, setEligibleAsgs] = useState<
     Array<{ employeeId: string; brandProcessId: string; role: string; loadUnits: number }>
   >([]);
@@ -150,9 +203,11 @@ export default function RosterPage() {
       }
 
       const qs = refId ? `?ref=${encodeURIComponent(refId)}` : "";
-      const [vRes, aRes] = await Promise.all([
+      const [vRes, aRes, hRes, lRes] = await Promise.all([
         fetch(`/api/versions/${vid}/views/${viewKind}${qs}`),
         fetch("/api/assignments"),
+        fetch("/api/holidays"),
+        fetch("/api/leaves"),
       ]);
       if (!vRes.ok) throw new Error("Failed to load roster view");
       const vJson = (await vRes.json()) as ViewPayload;
@@ -160,6 +215,14 @@ export default function RosterPage() {
       if (aRes.ok) {
         const aJson = await aRes.json();
         setEligibleAsgs(aJson.assignments ?? []);
+      }
+      if (hRes.ok) {
+        const hJson = await hRes.json();
+        setHolidays(hJson.holidays ?? []);
+      }
+      if (lRes.ok) {
+        const lJson = await lRes.json();
+        setLeaves(lJson.leaves ?? []);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load roster");
@@ -205,11 +268,27 @@ export default function RosterPage() {
   }
 
   async function handleGenerate() {
-    if (!rosterId) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/rosters/${rosterId}/generate`, {
+      let targetRosterId = rosterId;
+      if (!targetRosterId) {
+        const createRes = await fetch("/api/rosters", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ month }),
+        });
+        const createJson = await createRes.json();
+        if (!createRes.ok) {
+          throw new Error(createJson.error || "Manager role required to generate rosters");
+        }
+        targetRosterId = createJson.roster?.id ?? null;
+        if (targetRosterId) setRosterId(targetRosterId);
+      }
+      if (!targetRosterId) {
+        throw new Error("Could not resolve roster for this month");
+      }
+      const res = await fetch(`/api/rosters/${targetRosterId}/generate`, {
         method: "POST",
       });
       if (!res.ok) {
@@ -286,6 +365,51 @@ export default function RosterPage() {
     return s;
   }, [data]);
 
+  const holidayByDate = useMemo(() => {
+    const m = new Map<string, Array<{ name: string; scopeBrandId: string | null }>>();
+    for (const h of holidays) {
+      const arr = m.get(h.date) ?? [];
+      arr.push({ name: h.name, scopeBrandId: h.scopeBrandId });
+      m.set(h.date, arr);
+    }
+    return m;
+  }, [holidays]);
+
+  const pendingLeaveSet = useMemo(() => {
+    const s = new Set<string>();
+    if (!data) return s;
+    for (const l of leaves) {
+      if (l.status !== "requested") continue;
+      for (const d of data.dates) {
+        if (d >= l.dateFrom && d <= l.dateTo) {
+          s.add(`${l.employeeId}::${d}`);
+        }
+      }
+    }
+    return s;
+  }, [leaves, data]);
+
+  const empBrandsMap = useMemo(() => {
+    const m = new Map<string, Set<string>>();
+    if (!data) return m;
+    const bpBrandMap = new Map(data.brandProcesses.map((bp) => [bp.id, bp.brandId]));
+    for (const a of eligibleAsgs) {
+      const bId = bpBrandMap.get(a.brandProcessId);
+      if (!bId) continue;
+      if (!m.has(a.employeeId)) m.set(a.employeeId, new Set());
+      m.get(a.employeeId)!.add(bId);
+    }
+    for (const ent of data.entries) {
+      for (const al of ent.allocations) {
+        const bId = bpBrandMap.get(al.brandProcessId);
+        if (!bId) continue;
+        if (!m.has(ent.employeeId)) m.set(ent.employeeId, new Set());
+        m.get(ent.employeeId)!.add(bId);
+      }
+    }
+    return m;
+  }, [data, eligibleAsgs]);
+
   const filteredEmployees = useMemo(() => {
     if (!data) return [];
     const q = search.trim().toLowerCase();
@@ -293,6 +417,10 @@ export default function RosterPage() {
       const matchesQ =
         !q || e.name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q);
       if (!matchesQ) return false;
+      if (podFilter && e.podId !== podFilter) return false;
+      if (brandFilter && !(empBrandsMap.get(e.id)?.has(brandFilter) ?? false)) {
+        return false;
+      }
       if (onlyConflicts) {
         return data.conflicts.some(
           (c) => c.severity === "CRITICAL" && c.employeeId === e.id
@@ -310,7 +438,39 @@ export default function RosterPage() {
       list = [...list].sort((a, b) => a.code.localeCompare(b.code));
     }
     return list;
-  }, [data, search, onlyConflicts, sortBy]);
+  }, [data, search, podFilter, brandFilter, empBrandsMap, onlyConflicts, sortBy]);
+
+  const summaryStats = useMemo(() => {
+    if (!data) return { gaps: 0, leaves: 0, holidays: 0 };
+    const gaps = data.coverageResults.filter((c) => c.status === "GAP").length;
+    const leaveDays = data.entries.filter((e) => e.state === "LEAVE").length;
+    const holDates = new Set(
+      holidays
+        .filter((h) => h.date.startsWith(data.month))
+        .map((h) => h.date)
+    );
+    return { gaps, leaves: leaveDays, holidays: holDates.size };
+  }, [data, holidays]);
+
+  const coverageMap = useMemo(() => {
+    const m = new Map<string, { actual: number; required: number; status: string }>();
+    if (!data) return m;
+    for (const c of data.coverageResults) {
+      m.set(`${c.brandProcessId}::${c.date}`, c);
+    }
+    return m;
+  }, [data]);
+
+  const visibleBrandProcesses = useMemo(() => {
+    if (!data) return [];
+    if (!onlyCoverageProblems) return data.brandProcesses;
+    const problemBpIds = new Set(
+      data.coverageResults
+        .filter((c) => c.status === "GAP")
+        .map((c) => c.brandProcessId)
+    );
+    return data.brandProcesses.filter((bp) => problemBpIds.has(bp.id));
+  }, [data, onlyCoverageProblems]);
 
   function openCell(employeeId: string, date: string) {
     const ent = entryMap.get(`${employeeId}::${date}`);
@@ -454,7 +614,7 @@ export default function RosterPage() {
       )}
 
       {/* View Switcher & Filters */}
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 bg-white border border-[#DDD8CC] rounded-[4px] p-2.5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 bg-white border border-[#E6E8EF] rounded-xl p-3 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
         <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Stakeholder views">
           {(["company", "pod", "brand", "process", "employee"] as ViewKind[]).map(
             (k) => (
@@ -503,7 +663,7 @@ export default function RosterPage() {
               <option value="">All Brands</option>
               {data.brands.map((b) => (
                 <option key={b.id} value={b.id}>
-                  {b.code} — {b.name}
+                  {b.code} - {b.name}
                 </option>
               ))}
             </select>
@@ -519,7 +679,7 @@ export default function RosterPage() {
               <option value="">All Processes</option>
               {data.processes.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.code} — {p.name}
+                  {p.code} - {p.name}
                 </option>
               ))}
             </select>
@@ -535,7 +695,7 @@ export default function RosterPage() {
               <option value="">All Employees</option>
               {data.employees.map((e) => (
                 <option key={e.id} value={e.id}>
-                  {e.code} — {e.name}
+                  {e.code} - {e.name}
                 </option>
               ))}
             </select>
@@ -543,6 +703,36 @@ export default function RosterPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {data && (
+            <>
+              <select
+                aria-label="Filter by pod"
+                value={podFilter}
+                onChange={(e) => setPodFilter(e.target.value)}
+                className="px-2 py-1 text-[12px] border border-[#D4D8D1] rounded-[4px] bg-white"
+              >
+                <option value="">All Pods</option>
+                {data.pods.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="Filter by brand"
+                value={brandFilter}
+                onChange={(e) => setBrandFilter(e.target.value)}
+                className="px-2 py-1 text-[12px] border border-[#D4D8D1] rounded-[4px] bg-white"
+              >
+                <option value="">All Brands</option>
+                {data.brands.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.code} - {b.name}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <label className="flex items-center gap-1.5 text-[12px] text-[#5A635E] cursor-pointer">
             <input
               type="checkbox"
@@ -565,14 +755,62 @@ export default function RosterPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter employee code or name…"
-            className="px-2.5 py-1 text-[12px] border border-[#D4D8D1] rounded-[4px] w-52"
+            placeholder="Search employee…"
+            className="px-2.5 py-1 text-[12px] border border-[#D4D8D1] rounded-[4px] w-44"
           />
         </div>
       </div>
 
-      <div className="mb-3">
-        <Legend />
+      {data && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 px-3.5 py-2.5 bg-white border border-[#E6E8EF] rounded-xl text-[12px] shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+          <span className="font-semibold text-[#202522]">
+            {data.month} Summary
+          </span>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#FDE9E7] text-[#B3261E] font-mono-data font-medium">
+            Gaps: {summaryStats.gaps}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#FFF0CF] text-[#8A5200] font-mono-data font-medium">
+            Leaves: {summaryStats.leaves}
+          </span>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#E1ECFA] text-[#27518A] font-mono-data font-medium">
+            Holidays: {summaryStats.holidays}
+          </span>
+        </div>
+      )}
+
+      <div className="sticky top-0 z-30 mb-3 py-2 bg-[#F7F7F4]/95 backdrop-blur-xs">
+        <div className="flex flex-wrap items-center gap-3 px-3.5 py-2.5 bg-white border border-[#E6E8EF] rounded-xl text-[12px] shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+          <span className="inline-flex items-center gap-1.5 text-[#5A635E]">
+            <span className="w-2 h-2 rounded-full bg-[#9AA39E] inline-block" />
+            Work
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="px-1.5 py-0.5 rounded-[5px] bg-[#E8E9EC] text-[#49505C] font-mono-data font-semibold">W</span>
+            Weekly off
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="px-1.5 py-0.5 rounded-[5px] bg-[#E1ECFA] text-[#27518A] font-mono-data font-semibold">H</span>
+            Holiday
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="px-1.5 py-0.5 rounded-[5px] bg-[#E1ECFA] text-[#27518A] ring-1 ring-[#176B60] font-mono-data font-semibold">HW</span>
+            Holiday work
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="px-1.5 py-0.5 rounded-[5px] bg-[#FFF0CF] text-[#8A5200] font-mono-data font-semibold">L</span>
+            Leave (dashed = pending)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="px-1.5 py-0.5 rounded-[5px] bg-[#ECE6FC] text-[#5A3BB3] font-mono-data font-semibold">C</span>
+            Comp-off
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="px-1.5 py-0.5 rounded-[5px] bg-[#FDE9E7] text-[#B3261E] font-mono-data font-semibold inline-flex items-center gap-0.5">
+              <AlertTriangle className="w-3 h-3" />G
+            </span>
+            Coverage gap
+          </span>
+        </div>
       </div>
 
       {!loading && !data && (
@@ -588,34 +826,43 @@ export default function RosterPage() {
       )}
 
       {data && (
-        <>
-          {/* Desktop & Tablet ARIA Grid */}
-          <div className="hidden md:block bg-white border border-[#E0E2DC] rounded-[4px] overflow-auto max-h-[60vh]">
+        <div key={`${data.month}-${data.version.id}`} className="roster-fade">
+          {/* Desktop & Tablet ARIA Grid - scrolls with page */}
+          <div className="hidden md:block bg-white border border-[#E6E8EF] rounded-xl overflow-x-clip shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
             <table
               role="grid"
               aria-label={`Roster for ${data.month}`}
               className="w-full border-collapse text-[12px]"
+              onMouseLeave={() => setHoveredCell(null)}
             >
-              <thead className="sticky top-0 z-20">
+              <thead className="sticky top-[48px] z-20">
                 <tr className="border-b border-[#E0E2DC] bg-[#F7F7F4]">
-                  <th className="sticky left-0 z-30 bg-[#F7F7F4] px-3 py-2 text-left font-semibold min-w-[190px] border-r border-[#E0E2DC]">
+                  <th className="sticky left-0 z-30 bg-[#F7F7F4] px-3 py-2 text-left font-semibold min-w-[178px] border-r border-[#E0E2DC]">
                     Employee ({filteredEmployees.length})
                   </th>
                   {data.dates.map((d) => {
                     const dayNum = d.slice(8, 10);
                     const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
                     const isSun = wd === 0;
+                    const isToday = d === todayStr;
+                    const isColHovered = hoveredCell?.date === d;
                     return (
                       <th
                         key={d}
-                        className={`px-1 py-1.5 text-center font-mono-data min-w-[30px] border-r border-[#DDD8CC]/60 ${
-                          isSun ? "bg-[#3B5B8C]/10 text-[#3B5B8C]" : ""
+                        className={`px-0.5 py-1.5 text-center font-mono-data min-w-[30px] border-r border-[#DDD8CC]/60 transition-colors duration-150 ${
+                          isToday
+                            ? "bg-[#176B60]/15 text-[#176B60]"
+                            : isSun
+                            ? "bg-[#3B5B8C]/10 text-[#3B5B8C]"
+                            : isColHovered
+                            ? "bg-[#E9ECE9]"
+                            : ""
                         }`}
                         title={d}
                       >
                         <div>{dayNum}</div>
-                        <div className="text-[10px]">
-                          {isSun ? "S" : ["S", "M", "T", "W", "T", "F", "S"][wd]}
+                        <div className="text-[12px] font-medium">
+                          {WEEKDAY_2[wd]}
                         </div>
                       </th>
                     );
@@ -623,69 +870,140 @@ export default function RosterPage() {
                 </tr>
               </thead>
               <tbody>
-                {filteredEmployees.map((emp, rowIdx) => (
-                  <tr
-                    key={emp.id}
-                    className="border-b border-[#DDD8CC]/70 hover:bg-[#F6F4EF]/40"
-                  >
-                    <td className="sticky left-0 z-10 bg-white px-3 py-1.5 border-r border-[#DDD8CC] whitespace-nowrap">
-                      <span className="font-mono-data font-medium text-[#16181D] mr-1.5">
-                        {emp.code}
-                      </span>
-                      <span className="text-[#5B6070]">{emp.name}</span>
-                    </td>
-                    {data.dates.map((d, colIdx) => {
-                      const ent = entryMap.get(`${emp.id}::${d}`);
-                      const isGap = gapSet.has(`${emp.id}::${d}`);
-                      const st = ent?.state ?? "UNAVAILABLE";
-                      const meta = STATE_GLYPH[st];
-                      const allocSummary =
-                        ent?.allocations
-                          .map((a) => `${a.brandCode}-${a.processCode}`)
-                          .join(", ") || st;
+                {filteredEmployees.map((emp, rowIdx) => {
+                  const isRowHovered = hoveredCell?.employeeId === emp.id;
+                  return (
+                    <tr
+                      key={emp.id}
+                      className={`border-b border-[#DDD8CC]/70 transition-colors duration-150 ${
+                        isRowHovered ? "bg-[#F0F4F3]/70" : ""
+                      }`}
+                    >
+                      <td
+                        className={`sticky left-0 z-10 px-3 py-1.5 border-r border-[#DDD8CC] whitespace-nowrap transition-colors duration-150 ${
+                          isRowHovered ? "bg-[#F0F4F3]" : "bg-white"
+                        }`}
+                      >
+                        <span className="font-mono-data font-medium text-[#16181D] mr-1.5">
+                          {emp.code}
+                        </span>
+                        <span className="text-[#5B6070]">{emp.name}</span>
+                      </td>
+                      {data.dates.map((d, colIdx) => {
+                        const ent = entryMap.get(`${emp.id}::${d}`);
+                        const isGap = gapSet.has(`${emp.id}::${d}`);
+                        const st = ent?.state ?? "UNAVAILABLE";
+                        const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
+                        const isSun = wd === 0;
+                        const isToday = d === todayStr;
+                        const isColHovered = hoveredCell?.date === d;
+                        const isPendingLeave =
+                          st === "LEAVE" && pendingLeaveSet.has(`${emp.id}::${d}`);
 
-                      return (
-                        <td
-                          key={d}
-                          className={`p-0 border-r border-[#DDD8CC]/50 text-center ${
-                            isGap ? "hatch-gap" : ""
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            data-grid-row={rowIdx}
-                            data-grid-col={colIdx}
-                            onClick={() => openCell(emp.id, d)}
-                            onKeyDown={(e) =>
-                              handleCellKeyDown(
-                                e,
-                                rowIdx,
-                                colIdx,
-                                filteredEmployees.length,
-                                data.dates.length
+                        const dayHolidays = holidayByDate.get(d) ?? [];
+                        const empBrands = empBrandsMap.get(emp.id);
+                        const matchingHoliday = dayHolidays.find(
+                          (h) =>
+                            !h.scopeBrandId ||
+                            (ent?.allocations.some((a) =>
+                              data.brandProcesses.some(
+                                (bp) =>
+                                  bp.id === a.brandProcessId &&
+                                  bp.brandId === h.scopeBrandId
                               )
-                            }
-                            title={`${emp.code} ${d}: ${allocSummary}`}
-                            aria-label={`${emp.code} on ${d}: ${allocSummary}${
-                              isGap ? " (conflict)" : ""
-                            }`}
-                            className={`relative w-full h-[32px] min-w-[28px] flex items-center justify-center font-mono-data text-[12px] font-semibold cursor-pointer hover:ring-2 hover:ring-[#0F5C5A] ${
-                              isGap ? "text-[#B3261E]" : meta.cls
+                            ) ??
+                              empBrands?.has(h.scopeBrandId))
+                        );
+                        const isHolidayWork = st === "WORK" && Boolean(matchingHoliday);
+
+                        const allocSummary =
+                          ent?.allocations
+                            .map((a) => `${a.brandCode}-${a.processCode}`)
+                            .join(", ") || "None";
+
+                        const statusLabel = isGap
+                          ? "Coverage Gap"
+                          : isHolidayWork
+                          ? `Holiday Work (${matchingHoliday?.name})`
+                          : isPendingLeave
+                          ? "Pending Leave"
+                          : STATE_CHIP[st].label;
+
+                        const tooltip = `${emp.code} ${emp.name} | ${d} | ${statusLabel} | ${allocSummary}`;
+                        const meta = STATE_CHIP[st];
+
+                        return (
+                          <td
+                            key={d}
+                            className={`p-0 border-r border-[#DDD8CC]/50 text-center transition-colors duration-150 ${
+                              isToday
+                                ? "bg-[#176B60]/5"
+                                : isColHovered && !isRowHovered
+                                ? "bg-[#F0F4F3]/70"
+                                : isSun
+                                ? "bg-[#F6F7FA]"
+                                : ""
                             }`}
                           >
-                            {isGap ? "▲" : meta.glyph}
-                            {ent?.isLocked && (
-                              <span
-                                aria-label="Locked"
-                                className="absolute top-0.5 right-0.5 w-1.5 h-1.5 bg-[#16181D]"
-                              />
-                            )}
-                          </button>
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                            <button
+                              type="button"
+                              data-grid-row={rowIdx}
+                              data-grid-col={colIdx}
+                              onMouseEnter={() =>
+                                setHoveredCell({ employeeId: emp.id, date: d })
+                              }
+                              onFocus={() =>
+                                setHoveredCell({ employeeId: emp.id, date: d })
+                              }
+                              onClick={() => openCell(emp.id, d)}
+                              onKeyDown={(e) =>
+                                handleCellKeyDown(
+                                  e,
+                                  rowIdx,
+                                  colIdx,
+                                  filteredEmployees.length,
+                                  data.dates.length
+                                )
+                              }
+                              title={tooltip}
+                              aria-label={tooltip}
+                              className="relative w-full h-[34px] min-w-[28px] flex items-center justify-center font-mono-data text-[12px] cursor-pointer transition-all duration-150 hover:ring-2 hover:ring-[#176B60] focus-visible:ring-2 focus-visible:ring-[#176B60]"
+                            >
+                              {isGap ? (
+                                <span className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-[5px] bg-[#FDE9E7] text-[#B3261E] font-semibold">
+                                  <AlertTriangle className="w-3 h-3" />
+                                  G
+                                </span>
+                              ) : isHolidayWork ? (
+                                <span className="px-1 py-0.5 rounded-[5px] bg-[#E1ECFA] text-[#27518A] ring-1 ring-[#176B60] font-semibold">
+                                  HW
+                                </span>
+                              ) : st === "WORK" ? (
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#CBD0C9]" />
+                              ) : (
+                                <span
+                                  className={`px-1.5 py-0.5 rounded-[5px] font-semibold ${meta.cls}${
+                                    isPendingLeave
+                                      ? " border border-dashed border-[#8A5200]"
+                                      : ""
+                                  }`}
+                                >
+                                  {meta.letter}
+                                </span>
+                              )}
+                              {ent?.isLocked && (
+                                <span
+                                  aria-label="Locked"
+                                  className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-[#16181D]"
+                                />
+                              )}
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -705,15 +1023,17 @@ export default function RosterPage() {
                   {data.dates.map((d) => {
                     const ent = entryMap.get(`${emp.id}::${d}`);
                     const st = ent?.state ?? "UNAVAILABLE";
-                    const meta = STATE_GLYPH[st];
+                    const meta = STATE_CHIP[st];
                     return (
                       <button
                         key={d}
                         onClick={() => openCell(emp.id, d)}
-                        className="px-1.5 py-1 border border-[#DDD8CC] rounded-[4px] text-[11px] font-mono-data flex items-center justify-between"
+                        className="px-1.5 py-1 border border-[#DDD8CC] rounded-[4px] text-[12px] font-mono-data flex items-center justify-between transition-colors duration-150"
                       >
                         <span>{d.slice(8)}</span>
-                        <span className={meta.cls}>{meta.glyph}</span>
+                        <span className={`px-1 rounded-[4px] ${meta.cls}`}>
+                          {meta.letter}
+                        </span>
                       </button>
                     );
                   })}
@@ -723,66 +1043,100 @@ export default function RosterPage() {
           </div>
 
           {/* Collapsible Coverage Strip */}
-          <div className="mt-4 bg-white border border-[#DDD8CC] rounded-[4px]">
-            <button
-              type="button"
-              onClick={() => setCovOpen((v) => !v)}
-              className="w-full px-4 py-2.5 flex items-center justify-between text-[13px] font-semibold text-[#16181D] border-b border-[#DDD8CC] cursor-pointer"
-            >
-              <span>
-                Daily Coverage Strip ({data.brandProcesses.length} Brand-Processes)
-              </span>
-              {covOpen ? (
-                <ChevronUp className="w-4 h-4" />
-              ) : (
-                <ChevronDown className="w-4 h-4" />
-              )}
-            </button>
+          <div className="mt-4 bg-white border border-[#E6E8EF] rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
+            <div className="px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#DDD8CC]">
+              <button
+                type="button"
+                onClick={() => setCovOpen((v) => !v)}
+                className="flex items-center gap-2 text-[13px] font-semibold text-[#16181D] cursor-pointer"
+              >
+                <span>
+                  Daily Coverage Strip ({visibleBrandProcesses.length} of{" "}
+                  {data.brandProcesses.length} Brand-Processes)
+                </span>
+                {covOpen ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+              </button>
+              <label className="flex items-center gap-1.5 text-[12px] text-[#5A635E] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={onlyCoverageProblems}
+                  onChange={(e) => setOnlyCoverageProblems(e.target.checked)}
+                />
+                Show only problems
+              </label>
+            </div>
             {covOpen && (
               <div
                 tabIndex={0}
                 aria-label="Daily coverage strip"
-                className="overflow-x-auto max-h-64"
+                className="overflow-x-auto"
               >
-                <table className="w-full border-collapse text-[11px] font-mono-data">
-                  <tbody>
-                    {data.brandProcesses.map((bp) => (
-                      <tr
-                        key={bp.id}
-                        className="border-b border-[#DDD8CC]/60 hover:bg-[#F6F4EF]/40"
-                      >
-                        <td className="sticky left-0 bg-white px-3 py-1 border-r border-[#DDD8CC] min-w-[180px] whitespace-nowrap font-medium">
-                          {bp.brandCode}-{bp.processCode}
-                        </td>
-                        {data.dates.map((d) => {
-                          const cr = data.coverageResults.find(
-                            (c) => c.brandProcessId === bp.id && c.date === d
-                          );
-                          const isGap = cr?.status === "GAP";
-                          const isClosed = cr?.status === "CLOSED";
-                          return (
-                            <td
-                              key={d}
-                              className={`px-1 py-1 text-center min-w-[30px] border-r border-[#DDD8CC]/50 ${
-                                isGap
-                                  ? "hatch-gap text-[#B3261E] font-bold"
-                                  : isClosed
-                                  ? "text-[#5B6070]/50 bg-[#F6F4EF]"
-                                  : "text-[#2F7D4F]"
-                              }`}
-                            >
-                              {isClosed ? "—" : `${cr?.actual ?? 0}/${cr?.required ?? 0}`}
-                            </td>
-                          );
-                        })}
+                {visibleBrandProcesses.length === 0 ? (
+                  <div className="px-4 py-4 text-[12px] text-[#5A635E]">
+                    No coverage problems found for {data.month}.
+                  </div>
+                ) : (
+                  <table className="w-full border-collapse text-[12px] font-mono-data">
+                    <thead>
+                      <tr className="bg-[#F7F7F4] border-b border-[#DDD8CC]">
+                        <th className="sticky left-0 bg-[#F7F7F4] px-3 py-1.5 text-left border-r border-[#DDD8CC] min-w-[178px]">
+                          Brand-Process
+                        </th>
+                        {data.dates.map((d) => (
+                          <th
+                            key={d}
+                            className="px-1 py-1 text-center min-w-[30px] border-r border-[#DDD8CC]/50 font-medium text-[#5A635E]"
+                          >
+                            {d.slice(8)}
+                          </th>
+                        ))}
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {visibleBrandProcesses.map((bp) => (
+                        <tr
+                          key={bp.id}
+                          className="border-b border-[#DDD8CC]/60 hover:bg-[#F6F4EF]/40 transition-colors duration-150"
+                        >
+                          <td className="sticky left-0 bg-white px-3 py-1 border-r border-[#DDD8CC] min-w-[178px] whitespace-nowrap font-medium">
+                            {bp.brandCode}-{bp.processCode}
+                          </td>
+                          {data.dates.map((d) => {
+                            const cr = coverageMap.get(`${bp.id}::${d}`);
+                            const isGap = cr?.status === "GAP";
+                            const isClosed = cr?.status === "CLOSED";
+                            return (
+                              <td
+                                key={d}
+                                className={`px-1 py-1 text-center min-w-[30px] border-r border-[#DDD8CC]/50 ${
+                                  isGap
+                                    ? "bg-[#FDE9E7] text-[#B3261E] font-bold"
+                                    : isClosed
+                                    ? "text-[#5B6070]/40 bg-[#F6F4EF]"
+                                    : "text-[#2A7B4F]/45"
+                                }`}
+                              >
+                                {isGap
+                                  ? `${cr?.actual ?? 0}/${cr?.required ?? 0}`
+                                  : isClosed
+                                  ? "-"
+                                  : "✓"}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </div>
             )}
           </div>
-        </>
+        </div>
       )}
 
       {/* Cell Drawer */}
@@ -791,7 +1145,7 @@ export default function RosterPage() {
         onClose={() => setSelectedCell(null)}
         title={
           selectedEmployee
-            ? `${selectedEmployee.code} — ${selectedEmployee.name}`
+            ? `${selectedEmployee.code} - ${selectedEmployee.name}`
             : "Cell Details"
         }
         subtitle={selectedCell?.date}
@@ -814,7 +1168,7 @@ export default function RosterPage() {
                   {selectedEntry.allocations.map((a, idx) => (
                     <li key={idx} className="flex justify-between font-mono-data">
                       <span>
-                        {a.brandCode} ({a.brandName}) — {a.processCode}
+                        {a.brandCode} ({a.brandName}) - {a.processCode}
                       </span>
                       <span>{a.loadUnits.toFixed(2)}</span>
                     </li>

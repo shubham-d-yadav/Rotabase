@@ -154,11 +154,12 @@ export async function getOrCreateRosterShell(month: string) {
   const existing = await db.select().from(rosters).where(eq(rosters.month, month));
   if (existing.length > 0) return existing[0];
   const id = crypto.randomUUID();
-  const [inserted] = await db
+  await db
     .insert(rosters)
     .values({ id, month, status: "draft", currentVersionId: null })
-    .returning();
-  return inserted;
+    .onConflictDoNothing({ target: rosters.month });
+  const [row] = await db.select().from(rosters).where(eq(rosters.month, month));
+  return row;
 }
 
 export async function generateAndPersistRoster(params: {
@@ -176,6 +177,11 @@ export async function generateAndPersistRoster(params: {
 
   let baseEntries: RosterEntryData[] | undefined;
   if (params.mode === "incremental" && params.baseVersionId) {
+    const [baseVer] = await db
+      .select()
+      .from(rosterVersions)
+      .where(eq(rosterVersions.id, params.baseVersionId));
+    if (!baseVer) throw new Error("VERSION_NOT_FOUND");
     baseEntries = await loadVersionEntries(params.baseVersionId);
   }
 
@@ -188,18 +194,19 @@ export async function generateAndPersistRoster(params: {
     affectedDates: params.affectedDates ? new Set(params.affectedDates) : undefined,
   });
 
-  const existingVersions = await db
-    .select()
-    .from(rosterVersions)
-    .where(eq(rosterVersions.rosterId, roster.id))
-    .orderBy(desc(rosterVersions.versionNo));
-
-  const nextVersionNo = (existingVersions[0]?.versionNo ?? 0) + 1;
   const versionId = crypto.randomUUID();
-
   const diff = baseEntries ? diffRosterEntries(baseEntries, output.entries) : [];
+  let nextVersionNo = 1;
 
   await db.transaction(async (tx) => {
+    const existingVersions = await tx
+      .select()
+      .from(rosterVersions)
+      .where(eq(rosterVersions.rosterId, roster.id))
+      .orderBy(desc(rosterVersions.versionNo));
+
+    nextVersionNo = (existingVersions[0]?.versionNo ?? 0) + 1;
+
     await tx.insert(rosterVersions).values({
       id: versionId,
       rosterId: roster.id,
@@ -410,16 +417,18 @@ export async function applyOrPreviewEdits(params: {
     };
   }
 
-  const existingVersions = await db
-    .select()
-    .from(rosterVersions)
-    .where(eq(rosterVersions.rosterId, roster.id))
-    .orderBy(desc(rosterVersions.versionNo));
-
-  const nextVersionNo = (existingVersions[0]?.versionNo ?? 0) + 1;
   const newVersionId = crypto.randomUUID();
+  let nextVersionNo = 1;
 
   await db.transaction(async (tx) => {
+    const existingVersions = await tx
+      .select()
+      .from(rosterVersions)
+      .where(eq(rosterVersions.rosterId, roster.id))
+      .orderBy(desc(rosterVersions.versionNo));
+
+    nextVersionNo = (existingVersions[0]?.versionNo ?? 0) + 1;
+
     await tx.insert(rosterVersions).values({
       id: newVersionId,
       rosterId: roster.id,

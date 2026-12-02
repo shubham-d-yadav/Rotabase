@@ -49,38 +49,53 @@ export async function POST(req: NextRequest) {
   if (!pod) return apiError(422, "Pod not found");
 
   const empId = crypto.randomUUID();
-  const [created] = await db
-    .insert(employees)
-    .values({
-      id: empId,
-      code: parsed.data.code,
-      name: parsed.data.name,
-      podId: parsed.data.podId,
-      status: "active",
-      weeklyOffPerWeek: parsed.data.weeklyOffPerWeek,
-      maxConsecutiveDays: parsed.data.maxConsecutiveDays,
-      worksAsLead: parsed.data.worksAsLead,
-      joinedOn: parsed.data.joinedOn,
-      leftOn: null,
-    })
-    .returning();
+  try {
+    const created = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .insert(employees)
+        .values({
+          id: empId,
+          code: parsed.data.code,
+          name: parsed.data.name,
+          podId: parsed.data.podId,
+          status: "active",
+          weeklyOffPerWeek: parsed.data.weeklyOffPerWeek,
+          maxConsecutiveDays: parsed.data.maxConsecutiveDays,
+          worksAsLead: parsed.data.worksAsLead,
+          joinedOn: parsed.data.joinedOn,
+          leftOn: null,
+        })
+        .returning();
 
-  await db.insert(employeePodHistory).values({
-    id: crypto.randomUUID(),
-    employeeId: empId,
-    podId: parsed.data.podId,
-    validFrom: parsed.data.joinedOn,
-    validTo: null,
-  });
+      await tx.insert(employeePodHistory).values({
+        id: crypto.randomUUID(),
+        employeeId: empId,
+        podId: parsed.data.podId,
+        validFrom: parsed.data.joinedOn,
+        validTo: null,
+      });
 
-  await db.insert(weeklyOffRules).values({
-    id: crypto.randomUUID(),
-    employeeId: empId,
-    mode: "ROTATING",
-    fixedWeekday: null,
-    preferredWeekdays: parsed.data.preferredWeekdays,
-  });
+      await tx.insert(weeklyOffRules).values({
+        id: crypto.randomUUID(),
+        employeeId: empId,
+        mode: "ROTATING",
+        fixedWeekday: null,
+        preferredWeekdays: parsed.data.preferredWeekdays,
+      });
 
-  await logAudit("employee", empId, "CREATE", null, created, auth.user.email);
-  return NextResponse.json({ employee: created }, { status: 201 });
+      return row;
+    });
+
+    await logAudit("employee", empId, "CREATE", null, created, auth.user.email);
+    return NextResponse.json({ employee: created }, { status: 201 });
+  } catch (err) {
+    const code =
+      typeof err === "object" && err !== null && "code" in err
+        ? String((err as { code?: unknown }).code)
+        : "";
+    if (code === "23505") {
+      return apiError(409, "Employee code already exists");
+    }
+    return apiError(500, "Failed to create employee");
+  }
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, conflicts } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { logAudit } from "@/services/roster-service";
 
 const ackSchema = z.object({
@@ -17,6 +17,7 @@ export async function PATCH(
   const auth = await requireUser(req, "manager");
   if ("response" in auth) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) return apiError(400, "Invalid conflict id");
 
   const parsed = ackSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return apiError(400, "Invalid conflict update", parsed.error.flatten());

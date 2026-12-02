@@ -131,6 +131,14 @@ export default function LoginPage() {
           <div className="grid grid-cols-1 gap-2">
             <Button
               type="button"
+              variant="primary"
+              loading={loading}
+              onClick={() => handleDemoLogin("manager")}
+            >
+              Quick Sign In: Operations Manager (Demo)
+            </Button>
+            <Button
+              type="button"
               variant="secondary"
               loading={loading}
               onClick={() => handleDemoLogin("viewer")}
@@ -140,10 +148,10 @@ export default function LoginPage() {
           </div>
           <div className="text-[11px] text-[#5B6070] space-y-0.5">
             <p>
-              <span className="font-mono-data">manager</span> — full roster generation, edits, impact &amp; publishing.
+              <span className="font-mono-data">manager</span> - full roster generation, edits, impact &amp; publishing.
             </p>
             <p>
-              <span className="font-mono-data">viewer</span> — read-only inspection across all five stakeholder views.
+              <span className="font-mono-data">viewer</span> - read-only inspection across all five stakeholder views.
             </p>
           </div>
         </div>

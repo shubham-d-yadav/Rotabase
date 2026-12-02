@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Rotabase — Workforce Scheduling & Operations",
+  title: "Rotabase - Workforce Scheduling & Operations",
   description:
     "Enterprise workforce scheduling, coverage validation, and operational roster management for D2C teams.",
 };
