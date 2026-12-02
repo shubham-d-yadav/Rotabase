@@ -117,21 +117,26 @@ export function LandingPage({
         <div
           onClick={() => setIntroState("done")}
           aria-hidden="true"
-          className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#F7F7F4]/95 backdrop-blur-md transition-opacity duration-300 cursor-pointer ${
-            introState === "fade" ? "opacity-0 pointer-events-none" : "opacity-100"
+          className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(23,107,96,0.09)_0%,rgba(247,247,244,0.98)_55%)] bg-[#F7F7F4] backdrop-blur-md transition-all duration-400 cursor-pointer ${
+            introState === "fade"
+              ? "opacity-0 -translate-y-2 pointer-events-none"
+              : "opacity-100 translate-y-0"
           }`}
         >
-          <div className="intro-logo-pop flex flex-col items-center gap-3">
-            <img
-              src="/rotabase-logo.jpg?v=2"
-              alt="Rotabase"
-              className="w-16 h-16 object-contain mix-blend-multiply"
-            />
-            <div className="text-[22px] font-bold tracking-tight text-[#202522]">
+          <div className="intro-logo-pop flex flex-col items-center">
+            <div className="relative flex items-center justify-center w-20 h-20">
+              <span className="absolute inset-0 rounded-full border border-[#176B60]/30 intro-ring-expand" />
+              <img
+                src="/rotabase-logo.jpg?v=2"
+                alt="Rotabase"
+                className="relative w-16 h-16 object-contain mix-blend-multiply"
+              />
+            </div>
+            <div className="mt-3 text-[24px] font-bold tracking-tight text-[#202522]">
               Rotabase
             </div>
-            <div className="w-28 h-1 rounded-full bg-[#E0E2DC] overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-[#176B60] to-[#2A7B4F] intro-bar-fill" />
+            <div className="mt-1 text-[11px] font-mono-data uppercase text-[#176B60] font-semibold intro-subtitle-in">
+              Workforce Scheduling &amp; Operations
             </div>
           </div>
         </div>
@@ -139,14 +144,14 @@ export function LandingPage({
 
       {/* Glassmorphic Minimal Navbar */}
       <header className="bg-[#F7F7F4]/75 backdrop-blur-md border-b border-white/60 shadow-[0_1px_12px_rgba(32,37,34,0.04)] sticky top-0 z-30">
-        <div className="max-w-[1140px] mx-auto px-6 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
+        <div className="max-w-[1140px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2 shrink-0">
             <img
               src="/rotabase-logo.jpg?v=2"
               alt="Rotabase"
-              className="w-8 h-8 object-contain mix-blend-multiply"
+              className="w-7 h-7 sm:w-8 sm:h-8 object-contain mix-blend-multiply"
             />
-            <span className="text-[19px] font-bold tracking-tight text-[#202522]">
+            <span className="text-[17px] sm:text-[19px] font-bold tracking-tight text-[#202522]">
               Rotabase
             </span>
           </Link>
@@ -163,19 +168,19 @@ export function LandingPage({
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <Button
               variant="ghost"
               loading={loading}
               onClick={handleViewerDemo}
-              className="text-[13px] whitespace-nowrap"
+              className="text-[12px] sm:text-[13px] px-2.5 sm:px-3.5 whitespace-nowrap"
             >
-              Read-Only Demo
+              <span className="hidden sm:inline">Read-Only </span>Demo
             </Button>
             <Link href="/login">
-              <Button className="rounded-[6px] px-4 py-2 text-[13px] whitespace-nowrap">
+              <Button className="rounded-[8px] px-3 sm:px-4 py-2 text-[12px] sm:text-[13px] whitespace-nowrap">
                 Sign In
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </Button>
             </Link>
           </div>
@@ -190,11 +195,11 @@ export function LandingPage({
         )}
 
         {/* Section 1: Spacious Hero */}
-        <section className="border-b border-[#E0E2DC] bg-[radial-gradient(ellipse_85%_60%_at_75%_25%,rgba(23,107,96,0.08),transparent_65%)] bg-[#F7F7F4]">
-          <div className="max-w-[1140px] mx-auto px-6 pt-14 pb-16 sm:pt-20 sm:pb-20">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <section className="overflow-x-hidden border-b border-[#E0E2DC] bg-[radial-gradient(ellipse_85%_60%_at_75%_25%,rgba(23,107,96,0.08),transparent_65%)] bg-[#F7F7F4]">
+          <div className="max-w-[1140px] mx-auto px-4 sm:px-6 pt-10 pb-14 sm:pt-20 sm:pb-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 items-center">
               <div className="lg:col-span-6">
-                <h1 className="text-[38px] sm:text-[50px] font-bold leading-[1.1] tracking-tight text-[#202522]">
+                <h1 className="text-[32px] sm:text-[50px] font-bold leading-[1.12] tracking-tight text-[#202522]">
                   Smart roster scheduling,{" "}
                   <span className="bg-gradient-to-r from-[#176B60] via-[#1B7F72] to-[#2A7B4F] bg-clip-text text-transparent">
                     without blind spots.
@@ -320,7 +325,7 @@ export function LandingPage({
                 {tab === "roster" && (
                   <div>
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left border-collapse">
+                      <table className="w-full min-w-[540px] text-left border-collapse">
                         <thead>
                           <tr className="border-b border-[#E0E2DC] bg-[#FAFAF8] text-[11px] font-mono-data uppercase tracking-wider text-[#5A635E]">
                             <th className="py-2.5 px-4 font-medium">Employee / Assignment</th>

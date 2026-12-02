@@ -11,8 +11,10 @@ import {
   History,
   LayoutDashboard,
   LogOut,
+  Menu,
   Search,
   Users,
+  X,
   Zap,
 } from "lucide-react";
 
@@ -50,6 +52,7 @@ export function AppShell({
   const [authChecked, setAuthChecked] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/session")
@@ -202,33 +205,91 @@ export function AppShell({
 
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#E0E2DC] flex items-center overflow-x-auto py-1.5 px-2 gap-1 z-40"
+        className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#E6E8EF] grid grid-cols-5 py-1.5 px-1 z-40"
       >
-        {NAV_ITEMS.map((item) => {
+        {NAV_ITEMS.slice(0, 4).map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] shrink-0 whitespace-nowrap ${
-                active ? "text-[#176B60] font-medium" : "text-[#5A635E]"
+              className={`flex flex-col items-center gap-0.5 py-1 text-[11px] truncate ${
+                active ? "text-[#176B60] font-semibold" : "text-[#5A635E]"
               }`}
             >
-              <Icon className="w-4 h-4" />
-              <span>{item.label.split(" ")[0]}</span>
+              <Icon className="w-4 h-4 shrink-0" />
+              <span className="truncate max-w-full px-1">{item.label.split(" ")[0]}</span>
             </Link>
           );
         })}
         <button
           type="button"
-          onClick={handleLogout}
-          className="flex flex-col items-center gap-0.5 px-2.5 py-1 text-[10px] shrink-0 whitespace-nowrap text-[#B83227] cursor-pointer"
+          onClick={() => setMobileMenuOpen((v) => !v)}
+          aria-expanded={mobileMenuOpen}
+          className={`flex flex-col items-center gap-0.5 py-1 text-[11px] cursor-pointer ${
+            mobileMenuOpen ? "text-[#176B60] font-semibold" : "text-[#5A635E]"
+          }`}
         >
-          <LogOut className="w-4 h-4" />
-          <span>Sign out</span>
+          {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          <span>More</span>
         </button>
       </nav>
+
+      {mobileMenuOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-50 bg-[#171a22]/35 backdrop-blur-[2px] flex items-end"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="w-full bg-white rounded-t-2xl border-t border-[#E6E8EF] p-4 pb-6 space-y-2 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-2 border-b border-[#E6E8EF]">
+              <span className="text-[14px] font-semibold text-[#202522]">
+                Navigation {user ? `· ${user.role}` : ""}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+                className="p-1 text-[#5A635E] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-2 px-3 py-2.5 rounded-[8px] text-[13px] ${
+                      active
+                        ? "bg-[#176B60]/10 text-[#176B60] font-semibold"
+                        : "text-[#202522] bg-[#F7F7F4]"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-[8px] text-[13px] font-medium text-[#B83227] border border-[#B83227]/30 bg-[#FDE9E7]/40 cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              Sign out
+            </button>
+          </div>
+        </div>
+      )}
 
       {cmdOpen && (
         <div
