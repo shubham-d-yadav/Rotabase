@@ -111,11 +111,13 @@ export function AppShell({
           title="View Rotabase Landing Page"
           className="px-3 lg:px-4 py-4 border-b border-[#E0E2DC] flex items-center gap-2.5 hover:bg-[#F7F7F4]/70 transition-colors"
         >
-          <img
-            src="/rotabase-logo.jpg?v=2"
-            alt="Rotabase"
-            className="w-8 h-8 object-contain mix-blend-multiply shrink-0"
-          />
+          <span className="w-8 h-8 rounded-[9px] bg-white border border-[#E6E8EF] shadow-xs p-0.5 flex items-center justify-center shrink-0">
+            <img
+              src="/rotabase-logo.jpg?v=2"
+              alt="Rotabase"
+              className="w-full h-full object-contain"
+            />
+          </span>
           <div className="hidden lg:block">
             <div className="font-heading text-[15px] font-semibold tracking-tight text-[#202522]">
               Rotabase

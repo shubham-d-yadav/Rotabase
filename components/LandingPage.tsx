@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ShieldCheck, Zap, CalendarDays } from "lucide-react";
@@ -75,19 +75,6 @@ export function LandingPage({
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<ShowcaseTab>("roster");
   const [note, setNote] = useState("Click any schedule cell to inspect live validation.");
-  const [introState, setIntroState] = useState<"show" | "fade" | "done">("show");
-
-  useEffect(() => {
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t1 = window.setTimeout(() => setIntroState("fade"), reduced ? 0 : 1000);
-    const t2 = window.setTimeout(() => setIntroState("done"), reduced ? 0 : 1350);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
-  }, []);
 
   async function handleViewerDemo() {
     setLoading(true);
@@ -113,44 +100,17 @@ export function LandingPage({
 
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#202522] flex flex-col">
-      {introState !== "done" && (
-        <div
-          onClick={() => setIntroState("done")}
-          aria-hidden="true"
-          className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(23,107,96,0.09)_0%,rgba(247,247,244,0.98)_55%)] bg-[#F7F7F4] backdrop-blur-md transition-all duration-400 cursor-pointer ${
-            introState === "fade"
-              ? "opacity-0 -translate-y-2 pointer-events-none"
-              : "opacity-100 translate-y-0"
-          }`}
-        >
-          <div className="intro-logo-pop flex flex-col items-center">
-            <div className="relative flex items-center justify-center w-20 h-20">
-              <span className="absolute inset-0 rounded-full border border-[#176B60]/30 intro-ring-expand" />
+      {/* Glassmorphic Minimal Navbar */}
+      <header className="bg-[#F7F7F4]/80 backdrop-blur-md border-b border-[#E6E8EF] shadow-[0_1px_10px_rgba(32,37,34,0.03)] sticky top-0 z-30">
+        <div className="max-w-[1140px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0">
+            <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-[10px] bg-white border border-[#E6E8EF] shadow-[0_1px_2px_rgba(16,24,40,0.06)] p-1 flex items-center justify-center shrink-0">
               <img
                 src="/rotabase-logo.jpg?v=2"
                 alt="Rotabase"
-                className="relative w-16 h-16 object-contain mix-blend-multiply"
+                className="w-full h-full object-contain"
               />
-            </div>
-            <div className="mt-3 text-[24px] font-bold tracking-tight text-[#202522]">
-              Rotabase
-            </div>
-            <div className="mt-1 text-[11px] font-mono-data uppercase text-[#176B60] font-semibold intro-subtitle-in">
-              Workforce Scheduling &amp; Operations
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Glassmorphic Minimal Navbar */}
-      <header className="bg-[#F7F7F4]/75 backdrop-blur-md border-b border-white/60 shadow-[0_1px_12px_rgba(32,37,34,0.04)] sticky top-0 z-30">
-        <div className="max-w-[1140px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2 shrink-0">
-            <img
-              src="/rotabase-logo.jpg?v=2"
-              alt="Rotabase"
-              className="w-7 h-7 sm:w-8 sm:h-8 object-contain mix-blend-multiply"
-            />
+            </span>
             <span className="text-[17px] sm:text-[19px] font-bold tracking-tight text-[#202522]">
               Rotabase
             </span>
@@ -656,11 +616,13 @@ export function LandingPage({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-[#E0E2DC]">
             <div className="space-y-3">
               <div className="flex items-center gap-2.5">
-                <img
-                  src="/rotabase-logo.jpg?v=2"
-                  alt="Rotabase"
-                  className="w-7 h-7 object-contain mix-blend-multiply"
-                />
+                <span className="w-7 h-7 rounded-[8px] bg-white border border-[#E6E8EF] shadow-xs p-0.5 flex items-center justify-center shrink-0">
+                  <img
+                    src="/rotabase-logo.jpg?v=2"
+                    alt="Rotabase"
+                    className="w-full h-full object-contain"
+                  />
+                </span>
                 <span className="text-[16px] font-bold text-[#202522]">Rotabase</span>
               </div>
               <p className="text-[13px] leading-relaxed text-[#5A635E]">
