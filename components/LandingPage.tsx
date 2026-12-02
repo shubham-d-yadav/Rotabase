@@ -194,13 +194,13 @@ export function LandingPage({
             </div>
           </div>
 
-          {/* Clean 01-04 Numbered Strip (Gridwise-inspired) */}
-          <div className="mt-14 pt-6 border-t border-[#E0E2DC] grid grid-cols-2 lg:grid-cols-4 gap-4 text-[13px] animate-fade-up animate-delay-2">
+          {/* Clean 01-04 Capabilities Strip */}
+          <div className="mt-14 pt-6 border-t border-[#E0E2DC] grid grid-cols-2 lg:grid-cols-4 gap-4 text-[13px]">
             {[
-              { n: "01", label: "Calendar separation" },
-              { n: "02", label: "Daily load <= 1.0 cap" },
-              { n: "03", label: "Independent validator" },
-              { n: "04", label: "Instant leave impact" },
+              { n: "01", label: "365, DXH & SXH calendars" },
+              { n: "02", label: "1.00 daily capacity cap" },
+              { n: "03", label: "5 stakeholder roster views" },
+              { n: "04", label: "Monthly & Weekly PDF export" },
             ].map((item) => (
               <div key={item.n} className="flex items-center gap-2.5">
                 <span className="font-mono-data text-[#176B60] font-medium">
@@ -441,58 +441,55 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* Section 3: Contrast Signal Band */}
+        {/* Section 3: How Rotabase Works (Light Pine-Sage Editorial Band) */}
         <section className="max-w-[1140px] mx-auto px-6 pt-16 sm:pt-20">
           <RevealOnScroll>
-            <div className="rounded-xl bg-gradient-to-br from-[#131A17] via-[#182420] to-[#112A24] border border-white/10 shadow-[0_16px_40px_rgba(19,26,23,0.16)] text-white p-8 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-              <div className="lg:col-span-6">
-                <h2 className="text-[28px] sm:text-[34px] font-bold leading-tight tracking-tight">
-                  Catch gaps sooner.{" "}
-                  <span className="bg-gradient-to-r from-[#5CD6C0] to-[#7AE5A6] bg-clip-text text-transparent">
-                    Publish with confidence.
+            <div className="rounded-2xl bg-gradient-to-br from-[#EDF5F2] via-[#F5F9F7] to-[#E3EFEA] border border-[#CBE0D8] p-8 sm:p-10">
+              <div className="max-w-2xl mb-8">
+                <span className="text-[12px] font-mono-data uppercase tracking-wider text-[#176B60] font-semibold">
+                  How Rotabase Works
+                </span>
+                <h2 className="mt-2 text-[28px] sm:text-[34px] font-bold leading-tight tracking-tight text-[#202522]">
+                  From complex brand rules to a{" "}
+                  <span className="bg-gradient-to-r from-[#176B60] to-[#2A7B4F] bg-clip-text text-transparent">
+                    verified monthly roster.
                   </span>
                 </h2>
-                <p className="mt-4 text-[15px] leading-relaxed text-white/75 max-w-md">
-                  Rotabase continuously checks coverage, capacity caps, and shift
-                  overlaps - surfacing exact blockers before clients feel them.
+                <p className="mt-3 text-[15px] leading-relaxed text-[#5A635E]">
+                  Every brand runs on its own calendar and staffing rules. Rotabase separates client demand from employee availability so managers never publish a broken schedule.
                 </p>
               </div>
-              <div className="lg:col-span-6 space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {[
                   {
-                    badge: "CRITICAL",
-                    badgeCls: "bg-[#B83227]/20 text-[#FF8A80]",
-                    title: "B04 Zest Protein · NO_COVER_FOR_WEEKLY_OFF",
-                    sub: "Publish blocked (HTTP 422) until backup E25 is assigned",
+                    step: "01",
+                    title: "Model Pods, Brands & Rules",
+                    desc: "Configure 365, holiday-off (DXH), or Sunday-off (SXH) calendars per process, daily load weights, and primary or backup assignments.",
                   },
                   {
-                    badge: "CAPACITY",
-                    badgeCls: "bg-[#B7791F]/20 text-[#FFD57E]",
-                    title: "B17 Nordwave · E07 Capacity Guard",
-                    sub: "0.80 existing load + 0.40 CS exceeds 1.00 daily cap",
+                    step: "02",
+                    title: "Generate & Independently Validate",
+                    desc: "Build the full monthly schedule in seconds, then recompute every hard constraint from persisted entries before publishing.",
                   },
                   {
-                    badge: "VALIDATED",
-                    badgeCls: "bg-[#2A7B4F]/25 text-[#7AE5A6]",
-                    title: "32 Employees · Independent Validator",
-                    sub: "All non-B04 brands 100% covered across Dec 2026",
+                    step: "03",
+                    title: "Simulate Changes & Export",
+                    desc: "Preview leave impact, rank capacity-checked floaters, lock manual overrides, and export official Weekly or Monthly PDFs and CSVs.",
                   },
-                ].map((sig) => (
+                ].map((card) => (
                   <div
-                    key={sig.title}
-                    className="p-4 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 hover:translate-x-1 transition-all duration-200"
+                    key={card.step}
+                    className="p-5 rounded-xl bg-white/90 border border-[#D4E2DD] shadow-[0_1px_2px_rgba(16,24,40,0.03)]"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[14px] font-medium text-white">
-                        {sig.title}
-                      </span>
-                      <span
-                        className={`text-[11px] font-mono-data px-2 py-0.5 rounded ${sig.badgeCls}`}
-                      >
-                        {sig.badge}
-                      </span>
+                    <div className="text-[12px] font-mono-data font-semibold text-[#176B60]">
+                      STEP {card.step}
                     </div>
-                    <div className="text-[13px] text-white/65 mt-1">{sig.sub}</div>
+                    <h3 className="mt-1.5 text-[16px] font-semibold text-[#202522]">
+                      {card.title}
+                    </h3>
+                    <p className="mt-1.5 text-[13px] leading-relaxed text-[#5A635E]">
+                      {card.desc}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -585,7 +582,7 @@ export function LandingPage({
                 <Link href="/login">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 px-5 py-2.5 text-[14px] font-medium rounded-lg bg-[#202522] text-white hover:bg-black transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-5 py-2.5 text-[14px] font-semibold rounded-lg bg-white text-[#145E54] hover:bg-[#F4F8F6] transition-colors cursor-pointer shadow-xs"
                   >
                     Sign In
                     <ArrowRight className="w-4 h-4" />

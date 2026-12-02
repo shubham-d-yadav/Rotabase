@@ -536,7 +536,9 @@ export function AvailabilityCalendar({
                             } as React.CSSProperties
                           }
                         >
-                          {s.event.kind === "hol" ? `★ ${s.event.title}` : s.event.title}
+                          <span className="rbcal-bar-txt">
+                            {s.event.kind === "hol" ? `★ ${s.event.title}` : s.event.title}
+                          </span>
                         </button>
                       ))}
 

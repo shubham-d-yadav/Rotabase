@@ -225,11 +225,11 @@
 .rbcal-day {
   min-width: 0;
   overflow: hidden;
-  min-height: 122px;
+  min-height: 136px;
   border: 0;
   border-right: 1px solid var(--rbcal-line);
   background: none;
-  padding: 10px 0 0 12px;
+  padding: 8px 0 0 10px;
   text-align: left;
   cursor: pointer;
   display: flex;
@@ -257,11 +257,11 @@
 .rbcal-day .rbcal-n {
   display: inline-grid;
   place-items: center;
-  min-width: 30px;
-  height: 30px;
+  min-width: 28px;
+  height: 28px;
   padding: 0 4px;
   border-radius: 99px;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 500;
   transition: background 0.25s, color 0.25s;
 }
@@ -300,10 +300,10 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 44px;
+  top: 40px;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-auto-rows: 40px;
+  grid-auto-rows: 42px;
   row-gap: 4px;
   column-gap: 6px;
   pointer-events: none;
@@ -315,23 +315,29 @@
   pointer-events: auto;
   border: 0;
   cursor: pointer;
-  height: 40px;
-  padding: 3px 9px;
-  font-size: 14px;
-  line-height: 1.18;
+  height: 42px;
+  padding: 3px 8px;
+  font-size: 13px;
+  line-height: 1.22;
   font-weight: 500;
   text-align: left;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  display: flex;
+  align-items: center;
   overflow: hidden;
-  align-content: center;
   color: var(--fg);
   background: var(--bg2);
   border-radius: 9px;
   border-left: 4px solid var(--fg);
   min-width: 0;
   transition: transform 0.16s, box-shadow 0.16s;
+}
+
+.rbcal-bar-txt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  width: 100%;
 }
 
 .rbcal-bar.rbcal-cl {
