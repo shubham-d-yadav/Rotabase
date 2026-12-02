@@ -81,8 +81,8 @@ export function LandingPage({
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t1 = window.setTimeout(() => setIntroState("fade"), reduced ? 0 : 750);
-    const t2 = window.setTimeout(() => setIntroState("done"), reduced ? 0 : 1050);
+    const t1 = window.setTimeout(() => setIntroState("fade"), reduced ? 0 : 1000);
+    const t2 = window.setTimeout(() => setIntroState("done"), reduced ? 0 : 1350);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
@@ -140,7 +140,7 @@ export function LandingPage({
       {/* Glassmorphic Minimal Navbar */}
       <header className="bg-[#F7F7F4]/75 backdrop-blur-md border-b border-white/60 shadow-[0_1px_12px_rgba(32,37,34,0.04)] sticky top-0 z-30">
         <div className="max-w-[1140px] mx-auto px-6 h-16 flex items-center justify-between">
-          <Link href="/welcome" className="flex items-center gap-2.5">
+          <Link href="/" className="flex items-center gap-2.5">
             <img
               src="/rotabase-logo.jpg?v=2"
               alt="Rotabase"

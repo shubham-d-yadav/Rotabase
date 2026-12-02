@@ -26,7 +26,7 @@ export default function LoginPage() {
         setError(data.error || "Sign in failed");
         return;
       }
-      router.push("/");
+      router.push("/overview");
       router.refresh();
     } catch {
       setError("Network error while signing in");
@@ -49,7 +49,7 @@ export default function LoginPage() {
         setError(data.error || "Demo sign in failed");
         return;
       }
-      router.push("/");
+      router.push("/overview");
       router.refresh();
     } catch {
       setError("Network error while signing in");

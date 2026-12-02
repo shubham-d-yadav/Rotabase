@@ -6,5 +6,5 @@ import { LandingPage } from "@/components/LandingPage";
 
 export default function WelcomePage() {
   const router = useRouter();
-  return <LandingPage onViewerSignedIn={() => router.push("/")} />;
+  return <LandingPage onViewerSignedIn={() => router.push("/overview")} />;
 }

@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Overview", icon: LayoutDashboard },
+  { href: "/overview", label: "Overview", icon: LayoutDashboard },
   { href: "/roster", label: "Monthly Roster", icon: CalendarDays },
   { href: "/conflicts", label: "Conflict Center", icon: AlertTriangle },
   { href: "/impact", label: "Change Impact", icon: Zap },
@@ -104,7 +104,7 @@ export function AppShell({
         className="hidden md:flex md:w-[56px] lg:w-[224px] shrink-0 flex-col bg-white border-r border-[#E0E2DC] sticky top-0 h-screen"
       >
         <Link
-          href="/welcome"
+          href="/"
           title="View Rotabase Landing Page"
           className="px-3 lg:px-4 py-4 border-b border-[#E0E2DC] flex items-center gap-2.5 hover:bg-[#F7F7F4]/70 transition-colors"
         >
