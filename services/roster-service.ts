@@ -162,6 +162,72 @@ export async function getOrCreateRosterShell(month: string) {
   return row;
 }
 
+async function persistEntriesAndAllocations(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  tx: any,
+  targetVersionId: string,
+  entries: RosterEntryData[]
+) {
+  const entryRows: Array<{
+    id: string;
+    versionId: string;
+    employeeId: string;
+    date: string;
+    state: RosterEntryData["state"];
+    isLocked: boolean;
+    source: RosterEntryData["source"];
+    note: string | null;
+  }> = [];
+  const allocRows: Array<{
+    id: string;
+    entryId: string;
+    brandProcessId: string;
+    brandName: string;
+    brandCode: string;
+    processCode: string;
+    shiftGroupId: string;
+    shiftStart: string;
+    shiftEnd: string;
+    loadUnits: number;
+  }> = [];
+
+  for (const ent of entries) {
+    const entryId = crypto.randomUUID();
+    entryRows.push({
+      id: entryId,
+      versionId: targetVersionId,
+      employeeId: ent.employeeId,
+      date: ent.date,
+      state: ent.state,
+      isLocked: ent.isLocked,
+      source: ent.source,
+      note: ent.note ?? null,
+    });
+    for (const a of ent.allocations) {
+      allocRows.push({
+        id: crypto.randomUUID(),
+        entryId,
+        brandProcessId: a.brandProcessId,
+        brandName: a.brandName,
+        brandCode: a.brandCode,
+        processCode: a.processCode,
+        shiftGroupId: a.shiftGroupId,
+        shiftStart: a.shiftStart,
+        shiftEnd: a.shiftEnd,
+        loadUnits: a.loadUnits,
+      });
+    }
+  }
+
+  const CHUNK = 500;
+  for (let i = 0; i < entryRows.length; i += CHUNK) {
+    await tx.insert(rosterEntries).values(entryRows.slice(i, i + CHUNK));
+  }
+  for (let i = 0; i < allocRows.length; i += CHUNK) {
+    await tx.insert(rosterAllocations).values(allocRows.slice(i, i + CHUNK));
+  }
+}
+
 export async function generateAndPersistRoster(params: {
   rosterId: string;
   actor: string;
@@ -222,35 +288,7 @@ export async function generateAndPersistRoster(params: {
       parentVersionId: params.baseVersionId ?? existingVersions[0]?.id ?? null,
     });
 
-    for (const ent of output.entries) {
-      const entryId = crypto.randomUUID();
-      await tx.insert(rosterEntries).values({
-        id: entryId,
-        versionId,
-        employeeId: ent.employeeId,
-        date: ent.date,
-        state: ent.state,
-        isLocked: ent.isLocked,
-        source: ent.source,
-        note: ent.note ?? null,
-      });
-      if (ent.allocations.length > 0) {
-        await tx.insert(rosterAllocations).values(
-          ent.allocations.map((a) => ({
-            id: crypto.randomUUID(),
-            entryId,
-            brandProcessId: a.brandProcessId,
-            brandName: a.brandName,
-            brandCode: a.brandCode,
-            processCode: a.processCode,
-            shiftGroupId: a.shiftGroupId,
-            shiftStart: a.shiftStart,
-            shiftEnd: a.shiftEnd,
-            loadUnits: a.loadUnits,
-          }))
-        );
-      }
-    }
+    await persistEntriesAndAllocations(tx, versionId, output.entries);
 
     if (output.validation.coverageResults.length > 0) {
       await tx.insert(coverageResults).values(
@@ -446,35 +484,7 @@ export async function applyOrPreviewEdits(params: {
       parentVersionId: ver.id,
     });
 
-    for (const ent of editedEntries) {
-      const entryId = crypto.randomUUID();
-      await tx.insert(rosterEntries).values({
-        id: entryId,
-        versionId: newVersionId,
-        employeeId: ent.employeeId,
-        date: ent.date,
-        state: ent.state,
-        isLocked: ent.isLocked,
-        source: ent.source,
-        note: ent.note ?? null,
-      });
-      if (ent.allocations.length > 0) {
-        await tx.insert(rosterAllocations).values(
-          ent.allocations.map((a) => ({
-            id: crypto.randomUUID(),
-            entryId,
-            brandProcessId: a.brandProcessId,
-            brandName: a.brandName,
-            brandCode: a.brandCode,
-            processCode: a.processCode,
-            shiftGroupId: a.shiftGroupId,
-            shiftStart: a.shiftStart,
-            shiftEnd: a.shiftEnd,
-            loadUnits: a.loadUnits,
-          }))
-        );
-      }
-    }
+    await persistEntriesAndAllocations(tx, newVersionId, editedEntries);
 
     if (afterVal.coverageResults.length > 0) {
       await tx.insert(coverageResults).values(
