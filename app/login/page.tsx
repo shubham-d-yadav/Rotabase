@@ -59,20 +59,20 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F4EF] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white border border-[#DDD8CC] rounded-[4px] p-6">
-        <div className="flex items-center gap-2.5 mb-5">
+    <div className="min-h-screen bg-[#F7F7F4] flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white border border-[#E6E8EF] rounded-xl p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_8px_24px_rgba(16,24,40,0.06)]">
+        <div className="flex items-center gap-3 mb-5">
           <img
-            src="/rotabase-logo.jpg"
-            alt="Rotabase logo"
-            className="w-9 h-9 rounded-[4px] border border-[#E0E2DC] object-cover"
+            src="/rotabase-logo.jpg?v=2"
+            alt="Rotabase"
+            className="w-10 h-10 object-contain mix-blend-multiply shrink-0"
           />
           <div>
-            <h1 className="text-[18px] font-semibold text-[#16181D]">
-              Rotabase Operations Ledger
+            <h1 className="text-[18px] font-semibold text-[#202522]">
+              Rotabase
             </h1>
-            <p className="text-[12px] text-[#5B6070]">
-              Smart Roster Management System
+            <p className="text-[12px] text-[#5A635E]">
+              Workforce Scheduling &amp; Operations
             </p>
           </div>
         </div>

@@ -5,6 +5,10 @@ export const metadata: Metadata = {
   title: "Rotabase - Workforce Scheduling & Operations",
   description:
     "Enterprise workforce scheduling, coverage validation, and operational roster management for D2C teams.",
+  icons: {
+    icon: "/rotabase-logo.jpg?v=2",
+    apple: "/rotabase-logo.jpg?v=2",
+  },
 };
 
 export default function RootLayout({

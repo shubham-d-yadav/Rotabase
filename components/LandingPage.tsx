@@ -104,11 +104,11 @@ export function LandingPage({
         <div className="max-w-[1140px] mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/welcome" className="flex items-center gap-2.5">
             <img
-              src="/rotabase-logo.jpg"
-              alt="Rotabase logo"
-              className="w-8 h-8 rounded-lg object-cover shadow-xs"
+              src="/rotabase-logo.jpg?v=2"
+              alt="Rotabase"
+              className="w-8 h-8 object-contain mix-blend-multiply"
             />
-            <span className="text-[18px] font-bold tracking-tight text-[#202522]">
+            <span className="text-[19px] font-bold tracking-tight text-[#202522]">
               Rotabase
             </span>
           </Link>
@@ -602,11 +602,11 @@ export function LandingPage({
         <div className="max-w-[1140px] mx-auto px-6 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#5A635E]">
           <div className="flex items-center gap-2">
             <img
-              src="/rotabase-logo.jpg"
-              alt="Rotabase logo"
-              className="w-5 h-5 rounded object-cover"
+              src="/rotabase-logo.jpg?v=2"
+              alt="Rotabase"
+              className="w-6 h-6 object-contain mix-blend-multiply"
             />
-            <span className="font-medium text-[#202522]">Rotabase</span>
+            <span className="font-semibold text-[#202522]">Rotabase</span>
           </div>
           <div className="flex items-center gap-5">
             <Link href="/login" className="hover:text-[#202522]">

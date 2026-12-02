@@ -109,9 +109,9 @@ export function AppShell({
           className="px-3 lg:px-4 py-4 border-b border-[#E0E2DC] flex items-center gap-2.5 hover:bg-[#F7F7F4]/70 transition-colors"
         >
           <img
-            src="/rotabase-logo.jpg"
-            alt="Rotabase logo"
-            className="w-7 h-7 rounded-[4px] border border-[#E0E2DC] object-cover shrink-0"
+            src="/rotabase-logo.jpg?v=2"
+            alt="Rotabase"
+            className="w-8 h-8 object-contain mix-blend-multiply shrink-0"
           />
           <div className="hidden lg:block">
             <div className="font-heading text-[15px] font-semibold tracking-tight text-[#202522]">
