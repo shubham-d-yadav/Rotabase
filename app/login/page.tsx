@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, ErrorBanner } from "@/components/ui";
 
@@ -61,7 +62,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[#F7F7F4] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white border border-[#E6E8EF] rounded-xl p-6 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_8px_24px_rgba(16,24,40,0.06)]">
-        <div className="flex items-center gap-3 mb-5">
+        <Link href="/" className="flex items-center gap-3 mb-5 group">
           <span className="w-10 h-10 rounded-[10px] bg-white border border-[#E6E8EF] shadow-xs p-1 flex items-center justify-center shrink-0">
             <img
               src="/rotabase-logo.jpg?v=2"
@@ -70,14 +71,14 @@ export default function LoginPage() {
             />
           </span>
           <div>
-            <h1 className="text-[18px] font-semibold text-[#202522]">
+            <h1 className="text-[18px] font-semibold text-[#202522] group-hover:text-[#176B60] transition-colors">
               Rotabase
             </h1>
             <p className="text-[12px] text-[#5A635E]">
               Workforce Scheduling &amp; Operations
             </p>
           </div>
-        </div>
+        </Link>
 
         {error && (
           <div className="mb-4">

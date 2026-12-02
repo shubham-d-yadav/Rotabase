@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ShieldCheck, Zap, CalendarDays } from "lucide-react";
@@ -75,6 +75,19 @@ export function LandingPage({
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<ShowcaseTab>("roster");
   const [note, setNote] = useState("Click any schedule cell to inspect live validation.");
+  const [introState, setIntroState] = useState<"show" | "fade" | "done">("show");
+
+  useEffect(() => {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t1 = window.setTimeout(() => setIntroState("fade"), reduced ? 0 : 950);
+    const t2 = window.setTimeout(() => setIntroState("done"), reduced ? 0 : 1300);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, []);
 
   async function handleViewerDemo() {
     setLoading(true);
@@ -100,6 +113,37 @@ export function LandingPage({
 
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#202522] flex flex-col">
+      {introState !== "done" && (
+        <div
+          onClick={() => setIntroState("done")}
+          aria-hidden="true"
+          className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(23,107,96,0.12)_0%,rgba(247,247,244,0.98)_60%)] bg-[#F7F7F4] backdrop-blur-md transition-all duration-350 ease-out cursor-pointer ${
+            introState === "fade"
+              ? "opacity-0 -translate-y-3 scale-[0.98] pointer-events-none"
+              : "opacity-100 translate-y-0 scale-100"
+          }`}
+        >
+          <div className="intro-logo-pop flex flex-col items-center">
+            <div className="relative flex items-center justify-center w-24 h-24">
+              <span className="absolute inset-0 rounded-[24px] border-2 border-[#176B60]/30 intro-ring-expand" />
+              <span className="relative w-20 h-20 rounded-[20px] bg-white border border-[#E6E8EF] shadow-[0_12px_32px_rgba(23,107,96,0.16)] p-2.5 flex items-center justify-center">
+                <img
+                  src="/rotabase-logo.jpg?v=2"
+                  alt="Rotabase"
+                  className="w-full h-full object-contain"
+                />
+              </span>
+            </div>
+            <div className="mt-4 text-[24px] font-bold tracking-tight text-[#202522]">
+              Rotabase
+            </div>
+            <div className="mt-1 text-[11px] font-mono-data uppercase text-[#176B60] font-semibold intro-subtitle-in">
+              Plan · Allocate · Operate
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Glassmorphic Minimal Navbar */}
       <header className="bg-[#F7F7F4]/80 backdrop-blur-md border-b border-[#E6E8EF] shadow-[0_1px_10px_rgba(32,37,34,0.03)] sticky top-0 z-30">
         <div className="max-w-[1140px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
@@ -191,14 +235,15 @@ export function LandingPage({
 
             <div className="lg:col-span-6">
               <TiltCard maxTilt={4} className="rounded-xl">
-                <div className="relative rounded-xl overflow-hidden bg-white shadow-[0_12px_36px_rgba(32,37,34,0.10)] border border-white/70">
+                <div className="group relative rounded-xl overflow-hidden bg-white shadow-[0_12px_36px_rgba(32,37,34,0.10)] border border-white/70">
                   <img
                     src="/hero-ops-desk.jpg"
                     alt="Modern operations workspace"
-                    className="w-full h-[280px] sm:h-[380px] object-cover block"
+                    className="w-full h-[280px] sm:h-[380px] object-cover block transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                   />
                   <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-[300px] px-3.5 py-2.5 rounded-lg bg-white/85 backdrop-blur-md border border-white/70 shadow-sm">
-                    <div className="text-[11px] font-mono-data uppercase tracking-wider text-[#176B60] font-semibold">
+                    <div className="flex items-center gap-1.5 text-[11px] font-mono-data uppercase tracking-wider text-[#176B60] font-semibold">
+                      <span className="w-2 h-2 rounded-full bg-[#2A7B4F] animate-pulse" />
                       Live Schedule Validation
                     </div>
                     <div className="text-[13px] font-medium text-[#202522] mt-0.5">
@@ -518,13 +563,18 @@ export function LandingPage({
           <RevealOnScroll>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
               <div className="lg:col-span-6">
-                <div className="rounded-[6px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(32,37,34,0.06)] border border-[#E0E2DC]">
-                  <img
-                    src="/team-pod-collab.jpg"
-                    alt="Operations team collaborating"
-                    className="w-full h-[280px] sm:h-[360px] object-cover block"
-                  />
-                </div>
+                <TiltCard maxTilt={4} className="rounded-xl">
+                  <div className="group relative rounded-xl overflow-hidden bg-white shadow-[0_12px_32px_rgba(32,37,34,0.08)] border border-[#E0E2DC]">
+                    <img
+                      src="/team-pod-collab.jpg"
+                      alt="Operations team collaborating"
+                      className="w-full h-[280px] sm:h-[360px] object-cover block transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                    />
+                    <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-lg bg-white/85 backdrop-blur-md border border-white/70 shadow-xs text-[12px] font-medium text-[#202522]">
+                      4 Operational Pods · 32 Employees
+                    </div>
+                  </div>
+                </TiltCard>
               </div>
 
               <div className="lg:col-span-6 space-y-6">
