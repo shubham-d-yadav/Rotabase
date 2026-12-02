@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, ShieldCheck, Zap, CalendarDays } from "lucide-react";
 import { Button, ErrorBanner } from "@/components/ui";
 import { RevealOnScroll } from "@/components/RevealOnScroll";
+import { TiltCard } from "@/components/TiltCard";
 
 type ShowcaseTab = "roster" | "conflicts" | "impact";
 
@@ -74,6 +75,19 @@ export function LandingPage({
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<ShowcaseTab>("roster");
   const [note, setNote] = useState("Click any schedule cell to inspect live validation.");
+  const [introState, setIntroState] = useState<"show" | "fade" | "done">("show");
+
+  useEffect(() => {
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t1 = window.setTimeout(() => setIntroState("fade"), reduced ? 0 : 750);
+    const t2 = window.setTimeout(() => setIntroState("done"), reduced ? 0 : 1050);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, []);
 
   async function handleViewerDemo() {
     setLoading(true);
@@ -99,8 +113,32 @@ export function LandingPage({
 
   return (
     <div className="min-h-screen bg-[#F7F7F4] text-[#202522] flex flex-col">
-      {/* Clean Minimal Navbar */}
-      <header className="bg-[#F7F7F4]/90 backdrop-blur-md border-b border-[#E0E2DC]/80 sticky top-0 z-30">
+      {introState !== "done" && (
+        <div
+          onClick={() => setIntroState("done")}
+          aria-hidden="true"
+          className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#F7F7F4]/95 backdrop-blur-md transition-opacity duration-300 cursor-pointer ${
+            introState === "fade" ? "opacity-0 pointer-events-none" : "opacity-100"
+          }`}
+        >
+          <div className="intro-logo-pop flex flex-col items-center gap-3">
+            <img
+              src="/rotabase-logo.jpg?v=2"
+              alt="Rotabase"
+              className="w-16 h-16 object-contain mix-blend-multiply"
+            />
+            <div className="text-[22px] font-bold tracking-tight text-[#202522]">
+              Rotabase
+            </div>
+            <div className="w-28 h-1 rounded-full bg-[#E0E2DC] overflow-hidden">
+              <div className="h-full bg-gradient-to-r from-[#176B60] to-[#2A7B4F] intro-bar-fill" />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Glassmorphic Minimal Navbar */}
+      <header className="bg-[#F7F7F4]/75 backdrop-blur-md border-b border-white/60 shadow-[0_1px_12px_rgba(32,37,34,0.04)] sticky top-0 z-30">
         <div className="max-w-[1140px] mx-auto px-6 h-16 flex items-center justify-between">
           <Link href="/welcome" className="flex items-center gap-2.5">
             <img
@@ -113,11 +151,14 @@ export function LandingPage({
             </span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-[15px] text-[#5A635E]">
-            <a href="#preview" className="hover:text-[#202522] transition-colors">
+          <nav className="hidden md:flex items-center gap-7 text-[14px] font-medium text-[#5A635E]">
+            <a href="#preview" className="hover:text-[#176B60] transition-colors">
               Product
             </a>
-            <a href="#teams" className="hover:text-[#202522] transition-colors">
+            <a href="#how-it-works" className="hover:text-[#176B60] transition-colors">
+              How It Works
+            </a>
+            <a href="#teams" className="hover:text-[#176B60] transition-colors">
               Operations
             </a>
           </nav>
@@ -184,13 +225,23 @@ export function LandingPage({
             </div>
 
             <div className="lg:col-span-6">
-              <div className="rounded-[6px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(32,37,34,0.06)] border border-[#E0E2DC]">
-                <img
-                  src="/hero-ops-desk.jpg"
-                  alt="Modern operations workspace"
-                  className="w-full h-[280px] sm:h-[380px] object-cover block"
-                />
-              </div>
+              <TiltCard maxTilt={4} className="rounded-xl">
+                <div className="relative rounded-xl overflow-hidden bg-white shadow-[0_12px_36px_rgba(32,37,34,0.10)] border border-white/70">
+                  <img
+                    src="/hero-ops-desk.jpg"
+                    alt="Modern operations workspace"
+                    className="w-full h-[280px] sm:h-[380px] object-cover block"
+                  />
+                  <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-[300px] px-3.5 py-2.5 rounded-lg bg-white/85 backdrop-blur-md border border-white/70 shadow-sm">
+                    <div className="text-[11px] font-mono-data uppercase tracking-wider text-[#176B60] font-semibold">
+                      Live Schedule Validation
+                    </div>
+                    <div className="text-[13px] font-medium text-[#202522] mt-0.5">
+                      32 employees · 20 brands · 99% covered
+                    </div>
+                  </div>
+                </div>
+              </TiltCard>
             </div>
           </div>
 
@@ -442,7 +493,7 @@ export function LandingPage({
         </section>
 
         {/* Section 3: How Rotabase Works (Light Pine-Sage Editorial Band) */}
-        <section className="max-w-[1140px] mx-auto px-6 pt-16 sm:pt-20">
+        <section id="how-it-works" className="max-w-[1140px] mx-auto px-6 pt-16 sm:pt-20">
           <RevealOnScroll>
             <div className="rounded-2xl bg-gradient-to-br from-[#EDF5F2] via-[#F5F9F7] to-[#E3EFEA] border border-[#CBE0D8] p-8 sm:p-10">
               <div className="max-w-2xl mb-8">
@@ -594,28 +645,95 @@ export function LandingPage({
         </section>
       </main>
 
-      {/* Clean Footer */}
-      <footer className="bg-white border-t border-[#E0E2DC] py-6">
-        <div className="max-w-[1140px] mx-auto px-6 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#5A635E]">
-          <div className="flex items-center gap-2">
-            <img
-              src="/rotabase-logo.jpg?v=2"
-              alt="Rotabase"
-              className="w-6 h-6 object-contain mix-blend-multiply"
-            />
-            <span className="font-semibold text-[#202522]">Rotabase</span>
+      {/* Enterprise SaaS Footer */}
+      <footer className="bg-white border-t border-[#E0E2DC] pt-12 pb-8">
+        <div className="max-w-[1140px] mx-auto px-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-[#E0E2DC]">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src="/rotabase-logo.jpg?v=2"
+                  alt="Rotabase"
+                  className="w-7 h-7 object-contain mix-blend-multiply"
+                />
+                <span className="text-[16px] font-bold text-[#202522]">Rotabase</span>
+              </div>
+              <p className="text-[13px] leading-relaxed text-[#5A635E]">
+                Smart workforce scheduling, calendar separation, and conflict validation built for D2C operations teams.
+              </p>
+            </div>
+
+            <div>
+              <div className="text-[12px] font-mono-data uppercase tracking-wider text-[#202522] font-semibold mb-3">
+                Product
+              </div>
+              <ul className="space-y-2 text-[13px] text-[#5A635E]">
+                <li>
+                  <a href="#preview" className="hover:text-[#176B60] transition-colors">
+                    Interactive Preview
+                  </a>
+                </li>
+                <li>
+                  <a href="#how-it-works" className="hover:text-[#176B60] transition-colors">
+                    How It Works
+                  </a>
+                </li>
+                <li>
+                  <a href="#teams" className="hover:text-[#176B60] transition-colors">
+                    Operations Ledger
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <div className="text-[12px] font-mono-data uppercase tracking-wider text-[#202522] font-semibold mb-3">
+                Workspace
+              </div>
+              <ul className="space-y-2 text-[13px] text-[#5A635E]">
+                <li>
+                  <Link href="/login" className="hover:text-[#176B60] transition-colors">
+                    Manager Sign In
+                  </Link>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={handleViewerDemo}
+                    className="hover:text-[#176B60] transition-colors cursor-pointer"
+                  >
+                    Read-Only Viewer Demo
+                  </button>
+                </li>
+                <li>
+                  <Link href="/roster" className="hover:text-[#176B60] transition-colors">
+                    Monthly Roster Grid
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/availability" className="hover:text-[#176B60] transition-colors">
+                    Availability Calendar
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <div className="text-[12px] font-mono-data uppercase tracking-wider text-[#202522] font-semibold mb-3">
+                Capabilities
+              </div>
+              <ul className="space-y-2 text-[13px] text-[#5A635E]">
+                <li>32 Employees · 4 Pods · 20 Brands</li>
+                <li>365, DXH &amp; SXH Brand Calendars</li>
+                <li>Independent Hard-Constraint Validator</li>
+                <li>Official Monthly &amp; Weekly PDF + CSV</li>
+              </ul>
+            </div>
           </div>
-          <div className="flex items-center gap-5">
-            <Link href="/login" className="hover:text-[#202522]">
-              Manager Sign In
-            </Link>
-            <button
-              type="button"
-              onClick={handleViewerDemo}
-              className="hover:text-[#202522] cursor-pointer"
-            >
-              Read-Only Viewer
-            </button>
+
+          <div className="pt-6 flex flex-wrap items-center justify-between gap-3 text-[12px] text-[#5A635E]">
+            <span>© 2026 Rotabase · Datastraw Technologies</span>
+            <span className="font-mono-data">Smart Roster Management System</span>
           </div>
         </div>
       </footer>
