@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: rotabase
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /welcome
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: AUTH_SECRET
+        sync: false
+      - key: DEMO_MANAGER_PASSWORD
+        sync: false
+      - key: DEMO_VIEWER_PASSWORD
+        sync: false
+      - key: ENABLE_DEMO_MANAGER_LOGIN
+        value: "true"

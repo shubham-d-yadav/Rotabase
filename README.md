@@ -28,6 +28,12 @@ A deterministic workforce coverage and roster management application for D2C cus
    ```bash
    npm run db:migrate && npm run db:seed
    ```
+
+## Deploy on Render (Optional Web Service)
+A `render.yaml` Blueprint is included for deploying Rotabase as a Node Web Service on Render without affecting Vercel:
+1. Connect the repository in Render (`New +` → `Blueprint`, or `Web Service` with Build Command `npm ci && npm run build`, Start Command `npm start`, Health Check Path `/welcome`).
+2. Set the secret environment variables in the Render dashboard (`sync: false` in `render.yaml`): `DATABASE_URL` (Neon Postgres), `AUTH_SECRET` (32+ random chars), `DEMO_MANAGER_PASSWORD`, `DEMO_VIEWER_PASSWORD`, and `ENABLE_DEMO_MANAGER_LOGIN=true`.
+3. `next start` reads Render's injected `PORT` automatically. After the service is live, run `npm run db:migrate && npm run db:seed` against your Neon `DATABASE_URL` and verify with `BASE_URL=https://<your-render-url> npm run smoke`.
 4. **Start the app**:
    ```bash
    npm run dev
