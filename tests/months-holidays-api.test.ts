@@ -3,7 +3,9 @@ import path from "path";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { resetDatabase } from "../db/reset";
-import { closeDb, db, brandProcesses } from "../db";
+import { closeDb, db, brandProcesses, holidays, employees } from "../db";
+import { seedDatabase } from "../db/seed";
+import { POST as postHoliday } from "../app/api/holidays/route";
 import { generateRoster } from "../engine";
 import { loadEngineInput } from "../services/roster-service";
 import { getMonthOptions, getDefaultMonth, isValidMonth } from "../lib/months";
@@ -72,5 +74,32 @@ describe("Task 2 — Dynamic Months & Coverage API", () => {
     );
     const res = await getCoverage(req, { params: Promise.resolve({ id: bp.id }) });
     expect(res.status).toBe(400);
+  });
+
+  it("Task 3: duplicate holiday POST returns 409 HOLIDAY_EXISTS, different dates succeed, and seed is idempotent", async () => {
+    const makeReq = (body: unknown) =>
+      new NextRequest("http://localhost:3000/api/holidays", {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+        body: JSON.stringify(body),
+      });
+
+    // Different date succeeds
+    const res1 = await postHoliday(makeReq({ date: "2027-04-14", name: "Spring Holiday" }));
+    expect(res1.status).toBe(201);
+
+    // Duplicate same date + null scope returns 409 HOLIDAY_EXISTS
+    const resDup = await postHoliday(makeReq({ date: "2027-04-14", name: "Duplicate Holiday" }));
+    expect(resDup.status).toBe(409);
+    const dupJson = await resDup.json();
+    expect(dupJson.error).toBe("HOLIDAY_EXISTS");
+
+    // Seed idempotency check
+    const holBefore = (await db.select().from(holidays)).length;
+    const empBefore = (await db.select().from(employees)).length;
+    const seedRes = await seedDatabase();
+    expect(seedRes).toEqual({ skipped: true, reason: "Database already seeded" });
+    expect((await db.select().from(holidays)).length).toBe(holBefore);
+    expect((await db.select().from(employees)).length).toBe(empBefore);
   });
 });

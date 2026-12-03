@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   pgEnum,
@@ -252,7 +253,13 @@ export const holidays = pgTable(
       onDelete: "cascade",
     }),
   },
-  (t) => [index("holidays_date_idx").on(t.date)]
+  (t) => [
+    index("holidays_date_idx").on(t.date),
+    uniqueIndex("holidays_date_scope_uidx").on(
+      t.date,
+      sql`COALESCE(${t.scopeBrandId}, '00000000-0000-0000-0000-000000000000'::uuid)`
+    ),
+  ]
 );
 
 export const availabilityRules = pgTable(

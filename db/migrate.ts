@@ -124,6 +124,13 @@ const MIGRATION_STATEMENTS = [
     scope_brand_id UUID REFERENCES brands(id) ON DELETE CASCADE
   );`,
   `CREATE INDEX IF NOT EXISTS holidays_date_idx ON holidays(date);`,
+  `DELETE FROM holidays a USING holidays b
+   WHERE a.ctid < b.ctid
+     AND a.date = b.date
+     AND COALESCE(a.scope_brand_id, '00000000-0000-0000-0000-000000000000'::uuid)
+       = COALESCE(b.scope_brand_id, '00000000-0000-0000-0000-000000000000'::uuid);`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS holidays_date_scope_uidx
+   ON holidays (date, COALESCE(scope_brand_id, '00000000-0000-0000-0000-000000000000'::uuid));`,
 
   `CREATE TABLE IF NOT EXISTS availability_rules (
     id UUID PRIMARY KEY,
