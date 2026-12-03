@@ -3,7 +3,7 @@ import path from "path";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { resetDatabase } from "../db/reset";
-import { closeDb, db, brandProcesses, holidays, employees } from "../db";
+import { closeDb, db, brandProcesses, holidays, employees, brands } from "../db";
 import { seedDatabase } from "../db/seed";
 import { POST as postHoliday } from "../app/api/holidays/route";
 import { generateRoster } from "../engine";
@@ -99,6 +99,17 @@ describe("Task 2 — Dynamic Months & Coverage API", () => {
     expect(resDup.status).toBe(409);
     const dupJson = await resDup.json();
     expect(dupJson.error).toBe("HOLIDAY_EXISTS");
+
+    // Check 2: Same date with two different non-null brand scopes both succeed
+    const allBrands = await db.select().from(brands);
+    const resScope1 = await postHoliday(
+      makeReq({ date: "2027-06-15", name: "Brand 1 Offsite", scopeBrandId: allBrands[0].id })
+    );
+    expect(resScope1.status).toBe(201);
+    const resScope2 = await postHoliday(
+      makeReq({ date: "2027-06-15", name: "Brand 2 Offsite", scopeBrandId: allBrands[1].id })
+    );
+    expect(resScope2.status).toBe(201);
 
     // Seed idempotency check
     const holBefore = (await db.select().from(holidays)).length;
