@@ -3,7 +3,9 @@ import path from "path";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { resetDatabase } from "../db/reset";
+import { sql } from "drizzle-orm";
 import { closeDb, db, brandProcesses, holidays, employees, brands } from "../db";
+import { runMigrations } from "../db/migrate";
 import { seedDatabase } from "../db/seed";
 import { POST as postHoliday } from "../app/api/holidays/route";
 import { generateRoster } from "../engine";
@@ -171,5 +173,28 @@ describe("Task 2 — Dynamic Months & Coverage API", () => {
       body: JSON.stringify({ date: "2027-05-02", name: "Viewer Blocked" }),
     });
     expect((await postHoliday(viewerPost)).status).toBe(403);
+  });
+
+  it("Check 3: migration dedupes existing duplicate holidays inside a transaction and is idempotent", async () => {
+    await db.execute(sql.raw(`DROP INDEX IF EXISTS holidays_date_scope_uidx;`));
+    await db.execute(
+      sql.raw(`
+        INSERT INTO holidays (id, date, name, scope_brand_id) VALUES
+        ('11111111-1111-4111-8111-111111111111', '2027-07-04', 'Earliest Holiday', NULL),
+        ('22222222-2222-4222-8222-222222222222', '2027-07-04', 'Duplicate Holiday', NULL);
+      `)
+    );
+
+    await runMigrations();
+    await runMigrations(); // idempotent second run
+
+    const rows = (await db.select().from(holidays)).filter((h) => h.date === "2027-07-04");
+    expect(rows.length).toBe(1);
+    expect(rows[0].name).toBe("Earliest Holiday");
+
+    const idxRes = await db.execute(
+      sql.raw(`SELECT indexname FROM pg_indexes WHERE tablename = 'holidays' AND indexname = 'holidays_date_scope_uidx';`)
+    );
+    expect(idxRes.rows.length).toBe(1);
   });
 });

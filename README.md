@@ -24,6 +24,10 @@ A deterministic workforce coverage and roster management application for D2C cus
    ```bash
    npm run db:reset
    ```
+   For production (Neon), run the transactional migration and idempotent seed:
+   ```bash
+   npm run db:migrate && npm run db:seed
+   ```
 4. **Start the app**:
    ```bash
    npm run dev

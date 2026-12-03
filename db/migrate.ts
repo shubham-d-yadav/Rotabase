@@ -125,7 +125,7 @@ const MIGRATION_STATEMENTS = [
   );`,
   `CREATE INDEX IF NOT EXISTS holidays_date_idx ON holidays(date);`,
   `DELETE FROM holidays a USING holidays b
-   WHERE a.ctid < b.ctid
+   WHERE a.ctid > b.ctid
      AND a.date = b.date
      AND COALESCE(a.scope_brand_id, '00000000-0000-0000-0000-000000000000'::uuid)
        = COALESCE(b.scope_brand_id, '00000000-0000-0000-0000-000000000000'::uuid);`,
@@ -284,9 +284,11 @@ const MIGRATION_STATEMENTS = [
 ];
 
 export async function runMigrations() {
-  for (const stmt of MIGRATION_STATEMENTS) {
-    await db.execute(sql.raw(stmt));
-  }
+  await db.transaction(async (tx) => {
+    for (const stmt of MIGRATION_STATEMENTS) {
+      await tx.execute(sql.raw(stmt));
+    }
+  });
 }
 
 if (require.main === module) {
