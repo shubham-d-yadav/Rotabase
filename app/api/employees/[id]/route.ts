@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, employees, assignments, weeklyOffRules } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { logAudit, markCurrentDraftNeedsRevalidation } from "@/services/roster-service";
 
 const patchEmpSchema = z.object({
@@ -22,6 +22,7 @@ export async function GET(
   const auth = await requireUser(req);
   if ("response" in auth) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) return apiError(400, "INVALID_ID");
 
   const [emp] = await db.select().from(employees).where(eq(employees.id, id));
   if (!emp) return apiError(404, "Employee not found");
@@ -45,6 +46,7 @@ export async function PATCH(
   const auth = await requireUser(req, "manager");
   if ("response" in auth) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) return apiError(400, "INVALID_ID");
 
   const parsed = patchEmpSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return apiError(400, "Invalid payload", parsed.error.flatten());
@@ -70,6 +72,7 @@ export async function DELETE(
   const auth = await requireUser(req, "manager");
   if ("response" in auth) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) return apiError(400, "INVALID_ID");
 
   const [before] = await db.select().from(employees).where(eq(employees.id, id));
   if (!before) return apiError(404, "Employee not found");

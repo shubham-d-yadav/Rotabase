@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { applyOrPreviewEdits } from "@/services/roster-service";
 
 const previewSchema = z.object({
@@ -39,6 +39,7 @@ export async function POST(
   const auth = await requireUser(req, "manager");
   if ("response" in auth) return auth.response;
   const { vid } = await context.params;
+  if (!isValidUuid(vid)) return apiError(400, "INVALID_ID");
 
   const parsed = previewSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return apiError(400, "Invalid preview payload", parsed.error.flatten());

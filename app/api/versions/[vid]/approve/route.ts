@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, approvals, rosterVersions } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { logAudit } from "@/services/roster-service";
 
 const approveSchema = z.object({
@@ -18,6 +18,7 @@ export async function POST(
   const auth = await requireUser(req, "manager");
   if ("response" in auth) return auth.response;
   const { vid } = await context.params;
+  if (!isValidUuid(vid)) return apiError(400, "INVALID_ID");
 
   const parsed = approveSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return apiError(400, "Invalid approval payload", parsed.error.flatten());

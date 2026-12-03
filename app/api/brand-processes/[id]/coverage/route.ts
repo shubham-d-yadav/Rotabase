@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, brandProcesses, brands, processes, coverageRequirements, holidays, operatingDayRules } from "@/db";
-import { apiError, isValidMonth, requireUser } from "@/lib/api-utils";
+import { apiError, isValidMonth, isValidUuid, requireUser } from "@/lib/api-utils";
 import { getDefaultMonth } from "@/lib/months";
 import { getMonthDates, resolveDemand } from "@/engine";
 import { logAudit, markCurrentDraftNeedsRevalidation } from "@/services/roster-service";
@@ -25,6 +25,7 @@ export async function GET(
   const auth = await requireUser(req);
   if ("response" in auth) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) return apiError(400, "INVALID_ID");
   const rawMonth = new URL(req.url).searchParams.get("month");
   const month = rawMonth ?? getDefaultMonth();
   if (!isValidMonth(month)) {
@@ -65,6 +66,7 @@ export async function POST(
   const auth = await requireUser(req, "manager");
   if ("response" in auth) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) return apiError(400, "INVALID_ID");
 
   const parsed = createCovSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return apiError(400, "Invalid coverage rule", parsed.error.flatten());

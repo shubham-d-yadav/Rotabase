@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, employees, availabilityRules } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { logAudit, markCurrentDraftNeedsRevalidation } from "@/services/roster-service";
 
 const availSchema = z.object({
@@ -24,6 +24,7 @@ export async function PUT(
   const auth = await requireUser(req, "manager");
   if ("response" in auth) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) return apiError(400, "INVALID_ID");
 
   const [emp] = await db.select().from(employees).where(eq(employees.id, id));
   if (!emp) return apiError(404, "Employee not found");

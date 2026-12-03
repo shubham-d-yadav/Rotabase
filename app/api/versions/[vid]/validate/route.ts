@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { revalidateVersion } from "@/services/roster-service";
 
 export async function POST(
@@ -9,6 +9,7 @@ export async function POST(
   const auth = await requireUser(req, "manager");
   if ("response" in auth) return auth.response;
   const { vid } = await context.params;
+  if (!isValidUuid(vid)) return apiError(400, "INVALID_ID");
 
   try {
     const val = await revalidateVersion(vid);

@@ -12,7 +12,7 @@ import {
   coverageResults,
   conflicts,
 } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { loadVersionEntries } from "@/services/roster-service";
 import { getMonthDates } from "@/engine";
 
@@ -23,6 +23,7 @@ export async function GET(
   const auth = await requireUser(req);
   if ("response" in auth) return auth.response;
   const { vid, kind } = await context.params;
+  if (!isValidUuid(vid)) return apiError(400, "INVALID_ID");
   const ref = new URL(req.url).searchParams.get("ref");
 
   if (!["company", "pod", "brand", "process", "employee"].includes(kind)) {

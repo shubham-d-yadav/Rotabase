@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db, rosterVersions, rosters, coverageResults, conflicts } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { loadVersionEntries } from "@/services/roster-service";
 
 export async function GET(
@@ -11,6 +11,7 @@ export async function GET(
   const auth = await requireUser(req);
   if ("response" in auth) return auth.response;
   const { vid } = await context.params;
+  if (!isValidUuid(vid)) return apiError(400, "INVALID_ID");
 
   const [version] = await db
     .select()

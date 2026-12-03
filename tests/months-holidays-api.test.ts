@@ -10,6 +10,8 @@ import { generateRoster } from "../engine";
 import { loadEngineInput } from "../services/roster-service";
 import { getMonthOptions, getDefaultMonth, isValidMonth } from "../lib/months";
 import { GET as getCoverage } from "../app/api/brand-processes/[id]/coverage/route";
+import { GET as getVersionConflicts } from "../app/api/versions/[vid]/conflicts/route";
+import { handleDbError } from "../lib/api-utils";
 import * as authMod from "../lib/auth";
 
 function collectSourceFiles(dir: string): string[] {
@@ -80,7 +82,11 @@ describe("Task 2 — Dynamic Months & Coverage API", () => {
     const makeReq = (body: unknown) =>
       new NextRequest("http://localhost:3000/api/holidays", {
         method: "POST",
-        headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+        headers: {
+          "content-type": "application/json",
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+        },
         body: JSON.stringify(body),
       });
 
@@ -101,5 +107,58 @@ describe("Task 2 — Dynamic Months & Coverage API", () => {
     expect(seedRes).toEqual({ skipped: true, reason: "Database already seeded" });
     expect((await db.select().from(holidays)).length).toBe(holBefore);
     expect((await db.select().from(employees)).length).toBe(empBefore);
+  });
+
+  it("Task 4: invalid vid returns 400 INVALID_ID, production hides DB errors, origin check rejects bare POST, and viewer gets 403", async () => {
+    // 1. Invalid UUID -> 400 INVALID_ID, unknown UUID -> 404
+    const badReq = new NextRequest("http://localhost:3000/api/versions/not-a-uuid/conflicts");
+    const badRes = await getVersionConflicts(badReq, { params: Promise.resolve({ vid: "not-a-uuid" }) });
+    expect(badRes.status).toBe(400);
+    expect((await badRes.json()).error).toBe("INVALID_ID");
+
+    const missingReq = new NextRequest("http://localhost:3000/api/versions/00000000-0000-4000-8000-000000000000/conflicts");
+    const missingRes = await getVersionConflicts(missingReq, {
+      params: Promise.resolve({ vid: "00000000-0000-4000-8000-000000000000" }),
+    });
+    expect(missingRes.status).toBe(404);
+
+    // 2. handleDbError in production hides err.message and maps 23503/23505 to 409
+    const prevEnv = process.env.NODE_ENV;
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    try {
+      const prodRes = handleDbError(new Error("sensitive postgres connection string leaked"));
+      expect(prodRes.status).toBe(500);
+      const prodJson = await prodRes.json();
+      expect(prodJson.error).toBe("INTERNAL_ERROR");
+      expect(typeof prodJson.requestId).toBe("string");
+      expect(JSON.stringify(prodJson)).not.toContain("sensitive");
+
+      expect(handleDbError({ code: "23505" }).status).toBe(409);
+      expect(handleDbError({ code: "23503" }).status).toBe(409);
+    } finally {
+      (process.env as Record<string, string | undefined>).NODE_ENV = prevEnv;
+    }
+
+    // 3. Mutation without Origin/Referer/x-requested-with is rejected with 403
+    const barePost = new NextRequest("http://localhost:3000/api/holidays", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ date: "2027-05-01", name: "Blocked" }),
+    });
+    expect((await postHoliday(barePost)).status).toBe(403);
+
+    // 4. Viewer role gets 403 on write route even with valid origin
+    vi.spyOn(authMod, "getSessionUser").mockResolvedValueOnce({
+      email: "viewer@rotabase.local",
+      name: "Read-Only Viewer",
+      role: "viewer",
+      exp: Date.now() + 3600_000,
+    });
+    const viewerPost = new NextRequest("http://localhost:3000/api/holidays", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-requested-with": "rotabase" },
+      body: JSON.stringify({ date: "2027-05-02", name: "Viewer Blocked" }),
+    });
+    expect((await postHoliday(viewerPost)).status).toBe(403);
   });
 });

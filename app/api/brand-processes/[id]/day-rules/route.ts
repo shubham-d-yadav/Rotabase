@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, brandProcesses, operatingDayRules } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidUuid, requireUser } from "@/lib/api-utils";
 import { logAudit, markCurrentDraftNeedsRevalidation } from "@/services/roster-service";
 
 const dayRuleSchema = z.object({
@@ -21,6 +21,7 @@ export async function POST(
   const auth = await requireUser(req, "manager");
   if ("response" in auth) return auth.response;
   const { id } = await context.params;
+  if (!isValidUuid(id)) return apiError(400, "INVALID_ID");
 
   const [bp] = await db.select().from(brandProcesses).where(eq(brandProcesses.id, id));
   if (!bp) return apiError(404, "Brand-process not found");

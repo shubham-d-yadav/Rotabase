@@ -67,26 +67,42 @@ export function handleDbError(err: unknown): NextResponse {
     return apiError(409, "A record with this identifier already exists");
   }
   if (code === "23503") {
-    return apiError(400, "Referenced record does not exist");
+    return apiError(409, "Referenced record constraint conflict");
   }
   if (code === "22P02") {
     return apiError(400, "Invalid identifier or value format");
   }
-  const msg = err instanceof Error ? err.message : "Database operation failed";
-  return apiError(500, msg);
+  const requestId = crypto.randomUUID().slice(0, 8);
+  console.error(`[${requestId}] DB Error:`, err);
+  const message =
+    process.env.NODE_ENV === "production"
+      ? "INTERNAL_ERROR"
+      : err instanceof Error
+      ? err.message
+      : "Database operation failed";
+  return NextResponse.json({ error: message, requestId }, { status: 500 });
 }
 
 export function checkOrigin(req: NextRequest): boolean {
-  const origin = req.headers.get("origin");
-  if (!origin) return true; // Same-origin or curl/test client without Origin header
   const host = req.headers.get("host");
-  if (!host) return true;
-  try {
-    const originHost = new URL(origin).host;
-    return originHost === host;
-  } catch {
-    return false;
+  const origin = req.headers.get("origin");
+  if (origin) {
+    if (!host) return false;
+    try {
+      return new URL(origin).host === host;
+    } catch {
+      return false;
+    }
   }
+  const referer = req.headers.get("referer");
+  if (referer && host) {
+    try {
+      return new URL(referer).host === host;
+    } catch {
+      return false;
+    }
+  }
+  return req.headers.get("x-requested-with")?.toLowerCase() === "rotabase";
 }
 
 export function apiError(
