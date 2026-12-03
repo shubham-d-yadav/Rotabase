@@ -215,10 +215,10 @@ describe("Strict Compliance Audit — Blueprint Rev 1.1 & Assessment", () => {
       mode: "full",
     });
 
-    // Scenario 8: Publish blocked with 422-equivalent (published: false) due to B04
-    const pubBlocked = await publishRosterVersion(v1.versionId, "manager@rotabase.local");
-    expect(pubBlocked.published).toBe(false);
-    expect(pubBlocked.criticals.every((c) => c.code === "NO_COVER_FOR_WEEKLY_OFF")).toBe(true);
+    // Task 1a: Baseline Dec 2026 publishes cleanly with 0 CRITICAL conflicts
+    const pubOk = await publishRosterVersion(v1.versionId, "manager@rotabase.local");
+    expect(pubOk.published).toBe(true);
+    expect(pubOk.criticals).toEqual([]);
 
     // Scenario 6: Manual weekly-off move for E08 (B05, DXH) from Sunday 2026-12-06 to Wednesday 2026-12-02
     const input = await loadEngineInput("2026-12");

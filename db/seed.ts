@@ -200,9 +200,9 @@ export async function seedDatabase() {
     { key: "B03_CS", brand: "B03", proc: "CS", cal: "EXCEPT_SUNDAYS_AND_HOLIDAYS", shiftGroup: "G_B03", staff: [{ emp: "E03", role: "PRIMARY", load: 0.5 }, { emp: "E25", role: "BACKUP", load: 0.5 }] },
     { key: "B03_NDR", brand: "B03", proc: "NDR", cal: "EXCEPT_SUNDAYS_AND_HOLIDAYS", shiftGroup: "G_B03", staff: [{ emp: "E03", role: "PRIMARY", load: 0.5 }, { emp: "E25", role: "BACKUP", load: 0.5 }] },
 
-    // B04 Zest Protein (E04 ONLY - deliberately NO backup!)
-    { key: "B04_CS", brand: "B04", proc: "CS", cal: "ALL_365", shiftGroup: "G_B04", staff: [{ emp: "E04", role: "PRIMARY", load: 0.6 }] },
-    { key: "B04_ACC", brand: "B04", proc: "ACC", cal: "DAILY_EXCEPT_HOLIDAYS", shiftGroup: "G_B04", staff: [{ emp: "E04", role: "PRIMARY", load: 0.4 }] },
+    // B04 Zest Protein (single-resource E04 + E25 floater backup so 365-day coverage stays publishable)
+    { key: "B04_CS", brand: "B04", proc: "CS", cal: "ALL_365", shiftGroup: "G_B04", staff: [{ emp: "E04", role: "PRIMARY", load: 0.6 }, { emp: "E25", role: "BACKUP", load: 0.6 }] },
+    { key: "B04_ACC", brand: "B04", proc: "ACC", cal: "DAILY_EXCEPT_HOLIDAYS", shiftGroup: "G_B04", staff: [{ emp: "E04", role: "PRIMARY", load: 0.4 }, { emp: "E25", role: "BACKUP", load: 0.4 }] },
 
     // B17 Nordwave Apparel (3 employees: E05, E06, E07)
     { key: "B17_CS", brand: "B17", proc: "CS", cal: "ALL_365", shiftGroup: "G_B17", staff: [{ emp: "E05", role: "SHARED", load: 0.6 }, { emp: "E06", role: "SHARED", load: 0.6 }, { emp: "E07", role: "BACKUP", load: 0.4 }] },

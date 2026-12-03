@@ -121,22 +121,51 @@ describe("Seed & Scheduling Engine Suite", () => {
     expect(singleResourceBrands.length).toBe(16); // 16 / 20 = 80%
   });
 
-  it("T-GEN & Baseline Invariant: Dec 2026 generates < 2s and only B04 has NO_COVER_FOR_WEEKLY_OFF", () => {
+  it("T-GEN & Baseline Invariant (Task 1a): Dec 2026 and Jan 2027 generate < 2s with 0 CRITICAL conflicts", async () => {
+    const outDec = generateRoster(input);
+    expect(outDec.summary.durationMs).toBeLessThan(2000);
+    expect(outDec.entries.length).toBe(32 * 31);
+    const decCriticals = outDec.validation.conflicts.filter((c) => c.severity === "CRITICAL");
+    expect(decCriticals).toEqual([]);
+
+    const janInput = await loadEngineInputFromDb("2027-01");
+    const outJan = generateRoster(janInput);
+    expect(outJan.summary.durationMs).toBeLessThan(2000);
+    expect(outJan.entries.length).toBe(32 * 31);
+    const janCriticals = outJan.validation.conflicts.filter((c) => c.severity === "CRITICAL");
+    expect(janCriticals).toEqual([]);
+  });
+
+  it("Task 1b: independent validator returns the exact same conflicts as the generator", () => {
     const out = generateRoster(input);
-    expect(out.summary.durationMs).toBeLessThan(2000);
-    expect(out.entries.length).toBe(32 * 31);
+    const revalidated = validateRoster(input, out.entries);
+    expect(revalidated.conflicts).toEqual(out.validation.conflicts);
+  });
 
-    const criticals = out.validation.conflicts.filter((c) => c.severity === "CRITICAL");
-    const nonB04Criticals = criticals.filter((c) => {
-      const b04 = input.brands.find((b) => b.code === "B04")!;
-      return c.brandId !== b04.id;
-    });
+  it("Task 1c: single-resource 365-day brand without backup never places WEEKLY_OFF on required day and emits WEEKLY_OFF_UNPLACEABLE", () => {
+    const b04 = input.brands.find((b) => b.code === "B04")!;
+    const e04 = input.employees.find((e) => e.code === "E04")!;
+    const strippedInput = {
+      ...input,
+      assignments: input.assignments.filter(
+        (a) => !(a.brandProcessId && input.brandProcesses.some((bp) => bp.id === a.brandProcessId && bp.brandId === b04.id) && a.role === "BACKUP")
+      ),
+    };
+    const out = generateRoster(strippedInput);
+    const e04WeeklyOffs = out.entries.filter((e) => e.employeeId === e04.id && e.state === "WEEKLY_OFF");
+    expect(e04WeeklyOffs.length).toBe(0);
+    const unplaceable = out.validation.conflicts.filter(
+      (c) => c.employeeId === e04.id && c.code === "WEEKLY_OFF_UNPLACEABLE"
+    );
+    expect(unplaceable.length).toBeGreaterThan(0);
+    expect(unplaceable[0].explanation).toContain("B04");
+  });
 
-    if (nonB04Criticals.length > 0) {
-      console.error("Unexpected non-B04 criticals:", nonB04Criticals);
-    }
-    expect(nonB04Criticals.length).toBe(0);
-    expect(criticals.some((c) => c.code === "NO_COVER_FOR_WEEKLY_OFF")).toBe(true);
+  it("Task 1d: deterministic generation produces identical output twice", () => {
+    const out1 = generateRoster(input);
+    const out2 = generateRoster(input);
+    expect(out1.entries).toEqual(out2.entries);
+    expect(out1.validation.conflicts).toEqual(out2.validation.conflicts);
   });
 
   it("Scenario 1: E01 leave 9 Dec flags B01 CS/ACC/NDR and ranks E25 with capacity reasons", () => {

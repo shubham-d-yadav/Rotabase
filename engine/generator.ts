@@ -214,6 +214,63 @@ export function generateRoster(
     const woRule = woRuleMap.get(emp.id);
     const preferred = woRule?.preferredWeekdays ?? [0];
 
+    // Shared helper: checks if emp can take WEEKLY_OFF on d without leaving any open primary/shared process uncovered
+    const evaluateDayOff = (d: string) => {
+      const wd = getWeekday(d);
+      const allClosed = areAllPrimaryClosed(emp.id, d);
+      let coverable = true;
+      const primOnD = getEmpAssignments(emp.id, d).filter(
+        (a) => a.role === "PRIMARY" || a.role === "SHARED"
+      );
+      const simulatedReservations: Array<{ key: string; load: number }> = [];
+
+      for (const asg of primOnD) {
+        const dem = demandMap.get(`${asg.brandProcessId}::${d}`);
+        if (!dem?.isOpen) continue;
+
+        const others = input.assignments.filter(
+          (x) =>
+            x.brandProcessId === asg.brandProcessId &&
+            x.employeeId !== emp.id &&
+            isDateInRange(d, x.validFrom, x.validTo)
+        );
+
+        const availableOthers = others.filter((o) => {
+          const oEnt = entryMap.get(`${o.employeeId}::${d}`);
+          if (!oEnt || oEnt.state !== "WORK") return false;
+          const oPrimLoad = getEmpAssignments(o.employeeId, d)
+            .filter((pa) => {
+              if (pa.role === "BACKUP") return false;
+              return demandMap.get(`${pa.brandProcessId}::${d}`)?.isOpen;
+            })
+            .reduce((s, pa) => s + pa.loadUnits, 0);
+          const resLoad = reservedBackupLoad.get(`${o.employeeId}::${d}`) ?? 0;
+          if (o.role === "BACKUP") {
+            return oPrimLoad + resLoad + o.loadUnits <= 1.0 + EPSILON;
+          }
+          return true;
+        });
+
+        if (availableOthers.length < dem.required) {
+          coverable = false;
+          break;
+        }
+
+        const sharedOthers = availableOthers.filter((o) => o.role !== "BACKUP");
+        if (sharedOthers.length < dem.required) {
+          const bkp = availableOthers.find((o) => o.role === "BACKUP");
+          if (bkp) {
+            simulatedReservations.push({
+              key: `${bkp.employeeId}::${d}`,
+              load: bkp.loadUnits,
+            });
+          }
+        }
+      }
+
+      return { wd, allClosed, coverable, simulatedReservations };
+    };
+
     for (const [, wkDates] of weeks.entries()) {
       if (wkDates.length < 5) continue;
 
@@ -236,63 +293,7 @@ export function generateRoster(
 
       // Score each candidate day for placing a weekly off
       const scored = workCandidates.map((d) => {
-        const wd = getWeekday(d);
-        const allClosed = areAllPrimaryClosed(emp.id, d);
-
-        // Check if all open primary/shared brand-processes on d can be covered without this emp
-        let coverable = true;
-        const primOnD = getEmpAssignments(emp.id, d).filter(
-          (a) => a.role === "PRIMARY" || a.role === "SHARED"
-        );
-
-        const simulatedReservations: Array<{ key: string; load: number }> = [];
-
-        for (const asg of primOnD) {
-          const dem = demandMap.get(`${asg.brandProcessId}::${d}`);
-          if (!dem?.isOpen) continue;
-
-          // Count other eligible working staff for this bp on d
-          const others = input.assignments.filter(
-            (x) =>
-              x.brandProcessId === asg.brandProcessId &&
-              x.employeeId !== emp.id &&
-              isDateInRange(d, x.validFrom, x.validTo)
-          );
-
-          const availableOthers = others.filter((o) => {
-            const oEnt = entryMap.get(`${o.employeeId}::${d}`);
-            if (!oEnt || oEnt.state !== "WORK") return false;
-            const oPrimLoad = getEmpAssignments(o.employeeId, d)
-              .filter((pa) => {
-                if (pa.role === "BACKUP") return false;
-                return demandMap.get(`${pa.brandProcessId}::${d}`)?.isOpen;
-              })
-              .reduce((s, pa) => s + pa.loadUnits, 0);
-            const resLoad = reservedBackupLoad.get(`${o.employeeId}::${d}`) ?? 0;
-            if (o.role === "BACKUP") {
-              return oPrimLoad + resLoad + o.loadUnits <= 1.0 + EPSILON;
-            }
-            return true;
-          });
-
-          if (availableOthers.length < dem.required) {
-            coverable = false;
-            break;
-          }
-
-          // Reserve backup if needed (when no SHARED colleague covers)
-          const sharedOthers = availableOthers.filter((o) => o.role !== "BACKUP");
-          if (sharedOthers.length < dem.required) {
-            const bkp = availableOthers.find((o) => o.role === "BACKUP");
-            if (bkp) {
-              simulatedReservations.push({
-                key: `${bkp.employeeId}::${d}`,
-                load: bkp.loadUnits,
-              });
-            }
-          }
-        }
-
+        const { wd, allClosed, coverable, simulatedReservations } = evaluateDayOff(d);
         const hasBackupReservation = (reservedBackupLoad.get(`${emp.id}::${d}`) ?? 0) > 0;
 
         // Check streak impact: avoid > maxConsecutiveDays
@@ -322,9 +323,10 @@ export function generateRoster(
         return { d, score, allClosed, coverable, simulatedReservations };
       });
 
-      scored.sort((a, b) => b.score - a.score);
+      const allowed = scored.filter((c) => c.allClosed || c.coverable);
+      allowed.sort((a, b) => b.score - a.score);
 
-      for (const cand of scored) {
+      for (const cand of allowed) {
         if (neededOffs <= 0) break;
         const ent = entryMap.get(`${emp.id}::${cand.d}`)!;
         if (ent.isLocked) continue;
@@ -347,24 +349,33 @@ export function generateRoster(
       if (ent.state === "WORK") {
         streak++;
         if (streak > emp.maxConsecutiveDays) {
-          // Pick the best day in [i - maxConsecutiveDays + 1 .. i] to convert to WEEKLY_OFF
-          let bestIdx = i;
+          // Pick the best allowed day in [i - maxConsecutiveDays + 1 .. i] to convert to WEEKLY_OFF
+          let bestIdx = -1;
           let bestScore = -99999;
+          let bestReservations: Array<{ key: string; load: number }> = [];
           for (let j = Math.max(0, i - emp.maxConsecutiveDays + 1); j <= i; j++) {
             const candD = days[j];
             const candEnt = entryMap.get(`${emp.id}::${candD}`)!;
             if (candEnt.isLocked || candEnt.state !== "WORK") continue;
+            const { wd, allClosed, coverable, simulatedReservations } = evaluateDayOff(candD);
+            if (!allClosed && !coverable) continue;
             const res = (reservedBackupLoad.get(`${emp.id}::${candD}`) ?? 0) > 0;
-            const closed = areAllPrimaryClosed(emp.id, candD);
-            const sc = (closed ? 1000 : 0) + (res ? -2000 : 0) + (preferred.includes(getWeekday(candD)) ? 100 : 0);
+            const sc = (allClosed ? 1000 : 500) + (res ? -2000 : 0) + (preferred.includes(wd) ? 100 : 0);
             if (sc > bestScore) {
               bestScore = sc;
               bestIdx = j;
+              bestReservations = simulatedReservations;
             }
           }
-          const chosenEnt = entryMap.get(`${emp.id}::${days[bestIdx]}`)!;
-          if (!chosenEnt.isLocked && chosenEnt.state === "WORK") {
+          if (bestIdx >= 0) {
+            const chosenEnt = entryMap.get(`${emp.id}::${days[bestIdx]}`)!;
             chosenEnt.state = "WEEKLY_OFF";
+            for (const r of bestReservations) {
+              reservedBackupLoad.set(
+                r.key,
+                (reservedBackupLoad.get(r.key) ?? 0) + r.load
+              );
+            }
             streak = i - bestIdx;
           }
         }

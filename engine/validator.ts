@@ -314,18 +314,72 @@ export function validateRoster(
         );
       }).length;
       if (offCount < emp.weeklyOffPerWeek) {
-        conflicts.push({
-          code: "WEEKLY_OFF_MISSING",
-          severity: "CRITICAL",
-          category: "weekly_off",
-          date: wkDates[0],
-          brandId: null,
-          processId: null,
-          employeeId: emp.id,
-          required: emp.weeklyOffPerWeek,
-          actual: offCount,
-          explanation: `${emp.code} (${emp.name}) has ${offCount} off day(s) in ${wk}, below required ${emp.weeklyOffPerWeek}.`,
-        });
+        // Check whether every WORK day in this week is blocked by mandatory sole-resource coverage
+        const workDays = wkDates.filter((d) => entryMap.get(`${emp.id}::${d}`)?.state === "WORK");
+        let blockingBp: EngineInput["brandProcesses"][number] | null = null;
+        const allWorkDaysForced =
+          workDays.length > 0 &&
+          workDays.every((d) => {
+            const primAsgs = empAssignments.filter(
+              (a) =>
+                (a.role === "PRIMARY" || a.role === "SHARED") &&
+                isDateInRange(d, a.validFrom, a.validTo)
+            );
+            for (const a of primAsgs) {
+              const bp = bpMap.get(a.brandProcessId);
+              if (!bp) continue;
+              const dem = resolveDemand(
+                bp,
+                d,
+                input.operatingDayRules,
+                input.coverageRequirements,
+                input.holidays
+              );
+              if (!dem.isOpen) continue;
+              const altWorking = input.assignments.filter(
+                (x) =>
+                  x.brandProcessId === a.brandProcessId &&
+                  x.employeeId !== emp.id &&
+                  isDateInRange(d, x.validFrom, x.validTo) &&
+                  entryMap.get(`${x.employeeId}::${d}`)?.state === "WORK"
+              ).length;
+              if (altWorking < dem.required) {
+                if (!blockingBp) blockingBp = bp;
+                return true;
+              }
+            }
+            return false;
+          });
+
+        if (allWorkDaysForced && blockingBp) {
+          const bbp: EngineInput["brandProcesses"][number] = blockingBp;
+          const bpLabel = `${bbp.brandCode}-${bbp.processCode}`;
+          conflicts.push({
+            code: "WEEKLY_OFF_UNPLACEABLE",
+            severity: "CRITICAL",
+            category: "weekly_off",
+            date: wkDates[0],
+            brandId: bbp.brandId,
+            processId: bbp.processId,
+            employeeId: emp.id,
+            required: emp.weeklyOffPerWeek,
+            actual: offCount,
+            explanation: `${emp.code} (${emp.name}) has no placeable weekly-off day in ${wk} because ${bpLabel} requires mandatory coverage every day with no available backup. Assign a backup or grant a comp-off.`,
+          });
+        } else {
+          conflicts.push({
+            code: "WEEKLY_OFF_MISSING",
+            severity: "CRITICAL",
+            category: "weekly_off",
+            date: wkDates[0],
+            brandId: null,
+            processId: null,
+            employeeId: emp.id,
+            required: emp.weeklyOffPerWeek,
+            actual: offCount,
+            explanation: `${emp.code} (${emp.name}) has ${offCount} off day(s) in ${wk}, below required ${emp.weeklyOffPerWeek}.`,
+          });
+        }
       }
     }
 
