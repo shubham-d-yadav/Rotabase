@@ -1,6 +1,6 @@
 # Rotabase — Implementation Plan
 
-- [x] Phase 1: Workspace, Next.js + TypeScript scaffold, docs (`PLAN.md`, `ARCHITECTURE.md`, `ASSUMPTIONS.md`), `.env.example`, health route
+- [x] Phase 1: Workspace, Next.js + TypeScript scaffold, docs (`PLAN.md`, `ARCHITECTURE.md`, `docs/ASSUMPTIONS.md`), `.env.example`, health route
 - [ ] Phase 2: PostgreSQL schema (Drizzle `pg-core`), migrations, deterministic seed (32 employees, 4 pods, 20 brands, 4 processes, Dec 2026 & Jan 2027)
 - [ ] Phase 3: Pure TypeScript scheduling engine (`/engine`) & independent validator (`/engine/validator`) + unit/property/scenario tests
 - [ ] Phase 4: Backend APIs (`/app/api/*`), Zod validation, Auth (manager/viewer), optimistic concurrency (`If-Match`), transactions, audit log
