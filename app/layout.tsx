@@ -6,8 +6,8 @@ export const metadata: Metadata = {
   description:
     "Enterprise workforce scheduling, coverage validation, and operational roster management for D2C teams.",
   icons: {
-    icon: "/rotabase-logo.jpg?v=2",
-    apple: "/rotabase-logo.jpg?v=2",
+    icon: "/icon.png",
+    apple: "/icon.png",
   },
 };
 
