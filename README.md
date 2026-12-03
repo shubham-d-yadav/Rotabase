@@ -39,6 +39,7 @@ A deterministic workforce coverage and roster management application for D2C cus
 npm test        # Vitest unit, seed, and engine scenario tests
 npm run typecheck
 npm run build
+BASE_URL=https://rotabase.vercel.app npm run smoke   # Production smoke check
 ```
 
 ## Approach Note (200–300 words)
