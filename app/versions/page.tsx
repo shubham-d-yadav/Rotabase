@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useMonthSelection } from "@/lib/use-months";
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -60,12 +62,12 @@ export default function VersionsPage() {
   const load = useCallback(async () => {
     setError(null);
     try {
-      const sessRes = await fetch("/api/auth/session");
+      const sessRes = await apiFetch("/api/auth/session");
       const sessJson = sessRes.ok ? await sessRes.json() : { user: null };
       const isManager = sessJson.user?.role === "manager";
       const [res, aRes] = await Promise.all([
-        fetch(`/api/rosters?month=${month}`),
-        isManager ? fetch("/api/audit") : Promise.resolve(null),
+        apiFetch(`/api/rosters?month=${month}`),
+        isManager ? apiFetch("/api/audit") : Promise.resolve(null),
       ]);
       const j = await res.json();
       setRosterStatus(j.roster?.status ?? "draft");
@@ -76,7 +78,7 @@ export default function VersionsPage() {
         setCompareB(vs[0].id);
       }
       if (vs[0]) {
-        const cRes = await fetch(`/api/versions/${vs[0].id}/conflicts?severity=CRITICAL`);
+        const cRes = await apiFetch(`/api/versions/${vs[0].id}/conflicts?severity=CRITICAL`);
         if (cRes.ok) {
           const cJ = await cRes.json();
           setCriticalCount((cJ.conflicts ?? []).length);
@@ -102,8 +104,8 @@ export default function VersionsPage() {
     setError(null);
     try {
       const [viewRes, holRes] = await Promise.all([
-        fetch(`/api/versions/${v.id}/views/company`),
-        fetch("/api/holidays"),
+        apiFetch(`/api/versions/${v.id}/views/company`),
+        apiFetch("/api/holidays"),
       ]);
       if (!viewRes.ok) throw new Error("Failed to load version data for PDF");
       const view = await viewRes.json();
@@ -141,7 +143,7 @@ export default function VersionsPage() {
     setError(null);
     setToast(null);
     try {
-      const res = await fetch(`/api/versions/${vid}/publish`, { method: "POST" });
+      const res = await apiFetch(`/api/versions/${vid}/publish`, { method: "POST" });
       const j = await res.json();
       if (!res.ok) {
         const critCount = j.details?.criticalCount ?? j.criticalCount ?? 0;
@@ -165,7 +167,7 @@ export default function VersionsPage() {
     setError(null);
     setToast(null);
     try {
-      const res = await fetch(`/api/versions/${vid}/approve`, {
+      const res = await apiFetch(`/api/versions/${vid}/approve`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -192,9 +194,9 @@ export default function VersionsPage() {
     setError(null);
     try {
       const [resA, resB, empRes] = await Promise.all([
-        fetch(`/api/versions/${compareA}`),
-        fetch(`/api/versions/${compareB}`),
-        fetch("/api/employees"),
+        apiFetch(`/api/versions/${compareA}`),
+        apiFetch(`/api/versions/${compareB}`),
+        apiFetch("/api/employees"),
       ]);
       const [jA, jB, jE] = await Promise.all([
         resA.json(),

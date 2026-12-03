@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -93,7 +95,7 @@ export function LandingPage({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/auth/demo", {
+      const res = await apiFetch("/api/auth/demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role: "viewer" }),

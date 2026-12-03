@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { getDefaultDateInMonth } from "@/lib/months";
 import { useMonthSelection } from "@/lib/use-months";
 
@@ -65,8 +67,8 @@ function ImpactContent() {
   const init = useCallback(async () => {
     try {
       const [rRes, eRes] = await Promise.all([
-        fetch(`/api/rosters?month=${month}`),
-        fetch("/api/employees"),
+        apiFetch(`/api/rosters?month=${month}`),
+        apiFetch("/api/employees"),
       ]);
       const rJson = await rRes.json();
       const eJson = await eRes.json();
@@ -98,7 +100,7 @@ function ImpactContent() {
     setError(null);
     setDiffCount(null);
     try {
-      const res = await fetch("/api/impact", {
+      const res = await apiFetch("/api/impact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -124,7 +126,7 @@ function ImpactContent() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/rosters/${rosterId}/regenerate`, {
+      const res = await apiFetch(`/api/rosters/${rosterId}/regenerate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

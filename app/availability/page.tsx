@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { getDefaultDateInMonth, getDefaultMonth } from "@/lib/months";
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -52,12 +54,12 @@ export default function AvailabilityPage() {
     setLoading(true);
     try {
       const [sRes, lRes, hRes, cRes, eRes, bRes] = await Promise.all([
-        fetch("/api/auth/session"),
-        fetch("/api/leaves"),
-        fetch("/api/holidays"),
-        fetch("/api/comp-offs"),
-        fetch("/api/employees"),
-        fetch("/api/brands"),
+        apiFetch("/api/auth/session"),
+        apiFetch("/api/leaves"),
+        apiFetch("/api/holidays"),
+        apiFetch("/api/comp-offs"),
+        apiFetch("/api/employees"),
+        apiFetch("/api/brands"),
       ]);
       const [sJ, lJ, hJ, cJ, eJ, bJ] = await Promise.all([
         sRes.ok ? sRes.json() : { user: null },
@@ -91,7 +93,7 @@ export default function AvailabilityPage() {
     setImpactSummary(null);
     setError(null);
     try {
-      const res = await fetch("/api/leaves", {
+      const res = await apiFetch("/api/leaves", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status }),
@@ -127,7 +129,7 @@ export default function AvailabilityPage() {
     e.preventDefault();
     setBusy(true);
     try {
-      const res = await fetch("/api/holidays", {
+      const res = await apiFetch("/api/holidays", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ date: holDate, name: holName }),

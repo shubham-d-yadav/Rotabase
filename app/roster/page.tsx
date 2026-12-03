@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useMonthSelection } from "@/lib/use-months";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -194,7 +196,7 @@ export default function RosterPage() {
     setLoading(true);
     setError(null);
     try {
-      const rRes = await fetch(`/api/rosters?month=${month}`);
+      const rRes = await apiFetch(`/api/rosters?month=${month}`);
       if (!rRes.ok) throw new Error("Failed to load roster");
       const rJson = await rRes.json();
       setRosterId(rJson.roster.id);
@@ -209,10 +211,10 @@ export default function RosterPage() {
 
       const qs = refId ? `?ref=${encodeURIComponent(refId)}` : "";
       const [vRes, aRes, hRes, lRes] = await Promise.all([
-        fetch(`/api/versions/${vid}/views/${viewKind}${qs}`),
-        fetch("/api/assignments"),
-        fetch("/api/holidays"),
-        fetch("/api/leaves"),
+        apiFetch(`/api/versions/${vid}/views/${viewKind}${qs}`),
+        apiFetch("/api/assignments"),
+        apiFetch("/api/holidays"),
+        apiFetch("/api/leaves"),
       ]);
       if (!vRes.ok) throw new Error("Failed to load roster view");
       const vJson = (await vRes.json()) as ViewPayload;
@@ -278,7 +280,7 @@ export default function RosterPage() {
     try {
       let targetRosterId = rosterId;
       if (!targetRosterId) {
-        const createRes = await fetch("/api/rosters", {
+        const createRes = await apiFetch("/api/rosters", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ month }),
@@ -293,7 +295,7 @@ export default function RosterPage() {
       if (!targetRosterId) {
         throw new Error("Could not resolve roster for this month");
       }
-      const res = await fetch(`/api/rosters/${targetRosterId}/generate`, {
+      const res = await apiFetch(`/api/rosters/${targetRosterId}/generate`, {
         method: "POST",
       });
       if (!res.ok) {
@@ -314,7 +316,7 @@ export default function RosterPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/versions/${versionId}/validate`, {
+      const res = await apiFetch(`/api/versions/${versionId}/validate`, {
         method: "POST",
       });
       if (!res.ok) throw new Error("Validation failed");
@@ -332,7 +334,7 @@ export default function RosterPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/versions/${versionId}/publish`, {
+      const res = await apiFetch(`/api/versions/${versionId}/publish`, {
         method: "POST",
       });
       const json = await res.json();
@@ -490,7 +492,7 @@ export default function RosterPage() {
     if (!selectedCell || !versionId) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/versions/${versionId}/edit-preview`, {
+      const res = await apiFetch(`/api/versions/${versionId}/edit-preview`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -518,7 +520,7 @@ export default function RosterPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/versions/${versionId}/entries`, {
+      const res = await apiFetch(`/api/versions/${versionId}/entries`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -1039,7 +1041,15 @@ export default function RosterPage() {
                                 )
                               }
                               title={tooltip}
-                              aria-label={tooltip}
+                              aria-label={
+                                isGap
+                                  ? `G ${tooltip}`
+                                  : isHolidayWork
+                                  ? `HW ${tooltip}`
+                                  : st === "WORK"
+                                  ? tooltip
+                                  : `${meta.letter} ${tooltip}`
+                              }
                               className="relative w-full h-[34px] min-w-[28px] flex items-center justify-center font-mono-data text-[12px] cursor-pointer transition-all duration-150 hover:ring-2 hover:ring-[#176B60] focus-visible:ring-2 focus-visible:ring-[#176B60]"
                             >
                               {isGap ? (

@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useMonthSelection } from "@/lib/use-months";
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -40,9 +42,9 @@ export default function ConflictsPage() {
     setError(null);
     try {
       const [rRes, bRes, pRes] = await Promise.all([
-        fetch(`/api/rosters?month=${month}`),
-        fetch("/api/brands"),
-        fetch("/api/processes"),
+        apiFetch(`/api/rosters?month=${month}`),
+        apiFetch("/api/brands"),
+        apiFetch("/api/processes"),
       ]);
       const [rJson, bJson, pJson] = await Promise.all([
         rRes.json(),
@@ -57,7 +59,7 @@ export default function ConflictsPage() {
         setConflicts([]);
         return;
       }
-      const cRes = await fetch(`/api/versions/${vid}/conflicts`);
+      const cRes = await apiFetch(`/api/versions/${vid}/conflicts`);
       const cJson = await cRes.json();
       setConflicts(cJson.conflicts ?? []);
     } catch {
@@ -78,7 +80,7 @@ export default function ConflictsPage() {
       "Acknowledge note (does not bypass publish gate for CRITICAL):"
     );
     if (note === null) return;
-    await fetch(`/api/conflicts/${id}`, {
+    await apiFetch(`/api/conflicts/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: "acknowledged", acknowledgedNote: note }),

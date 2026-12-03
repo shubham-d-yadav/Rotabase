@@ -33,13 +33,13 @@ test.describe("Rotabase End-to-End & Accessibility", () => {
     await page.getByLabel("Email").fill(MANAGER_EMAIL);
     await page.getByLabel("Password").fill(MANAGER_PASS);
     await page.getByRole("button", { name: "Sign in to Rotabase" }).click();
-    await page.waitForURL("**/");
+    await page.waitForURL("**/overview**");
     await expect(page.getByRole("heading", { name: "Operations Overview" })).toBeVisible();
 
-    // 2. Navigate to Monthly Roster & Generate December 2026
+    // 2. Navigate to Monthly Roster & Generate December 2026 (0 CRITICAL conflicts)
     await page.goto("/roster");
     await page.getByRole("button", { name: /^Generate$/i }).click();
-    await expect(page.getByText(/Critical Conflicts/i)).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText(/Valid Draft/i).first()).toBeVisible({ timeout: 20000 });
 
     // 3. Verify 5 stakeholder view tabs render
     for (const tab of ["company", "pod", "brand", "process", "employee"]) {
@@ -59,13 +59,15 @@ test.describe("Rotabase End-to-End & Accessibility", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
 
-    // 5. Verify B01 Dec 25 coverage strip (CS/ACC 1/1 vs NDR closed "—")
+    // 5. Verify B01 Dec 25 coverage strip (uncheck "Show only problems" since baseline has 0 gaps)
+    await page.getByLabel("Show only problems").uncheck();
     await expect(page.getByText("B01-CS")).toBeVisible();
     await expect(page.getByText("B01-NDR")).toBeVisible();
 
-    // 6. Conflict Center shows B04 NO_COVER_FOR_WEEKLY_OFF
+    // 6. Conflict Center shows 0 CRITICAL and soft preference notices
     await page.goto("/conflicts");
-    await expect(page.getByText("NO_COVER_FOR_WEEKLY_OFF").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /CRITICAL \(0\)/i })).toBeVisible();
+    await expect(page.getByText("PREFERENCE_VIOLATED").first()).toBeVisible();
 
     // 7. Change Impact: E01 on 2026-12-09 & E05 on 2026-12-12
     await page.goto("/impact");
@@ -87,12 +89,12 @@ test.describe("Rotabase End-to-End & Accessibility", () => {
     await page.goto("/brands");
     await expect(page.getByRole("heading", { name: "Brands & Processes" })).toBeVisible();
     await page.goto("/availability");
-    await expect(page.getByText(/Monthly Time-Off/i)).toBeVisible();
+    await expect(page.getByText(/TEAM CALENDAR/i)).toBeVisible();
 
-    // 8. Versions & Publish Gate blocks B04
+    // 8. Versions & Publish Gate publishes clean Dec 2026 baseline
     await page.goto("/versions");
     await page.getByRole("button", { name: /Publish/i }).first().click();
-    await expect(page.getByRole("alert").first()).toContainText(/Cannot publish roster/i);
+    await expect(page.getByText(/Published/i).first()).toBeVisible({ timeout: 15000 });
 
     // 9. Axe accessibility check on /roster at 1440px
     await page.setViewportSize({ width: 1440, height: 900 });

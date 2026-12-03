@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useMonthSelection } from "@/lib/use-months";
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -64,12 +66,12 @@ export default function BrandsPage() {
   const load = useCallback(async () => {
     try {
       const [pRes, brRes, prRes, bpRes, asRes, emRes] = await Promise.all([
-        fetch("/api/pods"),
-        fetch("/api/brands"),
-        fetch("/api/processes"),
-        fetch("/api/brand-processes"),
-        fetch("/api/assignments"),
-        fetch("/api/employees"),
+        apiFetch("/api/pods"),
+        apiFetch("/api/brands"),
+        apiFetch("/api/processes"),
+        apiFetch("/api/brand-processes"),
+        apiFetch("/api/assignments"),
+        apiFetch("/api/employees"),
       ]);
       const [pJ, brJ, prJ, bpJ, asJ, emJ] = await Promise.all([
         pRes.json(),
@@ -108,7 +110,7 @@ export default function BrandsPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/brands", {
+      const res = await apiFetch("/api/brands", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: bCode, name: bName, podId: bPod }),
@@ -133,7 +135,7 @@ export default function BrandsPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/brand-processes", {
+      const res = await apiFetch("/api/brand-processes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -159,7 +161,7 @@ export default function BrandsPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/assignments", {
+      const res = await apiFetch("/api/assignments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -182,7 +184,7 @@ export default function BrandsPage() {
   async function removeAssignment(id: string) {
     setBusy(true);
     try {
-      await fetch(`/api/assignments?id=${id}`, { method: "DELETE" });
+      await apiFetch(`/api/assignments?id=${id}`, { method: "DELETE" });
       await load();
     } finally {
       setBusy(false);
@@ -197,7 +199,7 @@ export default function BrandsPage() {
       return;
     }
     setPreviewBpId(bpId);
-    const res = await fetch(`/api/brand-processes/${bpId}/coverage?month=${month}`);
+    const res = await apiFetch(`/api/brand-processes/${bpId}/coverage?month=${month}`);
     if (res.ok) {
       const j = await res.json();
       setPreviewDays(j.preview ?? []);

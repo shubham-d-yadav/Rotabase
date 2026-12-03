@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import { useMonthSelection } from "@/lib/use-months";
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -72,7 +74,7 @@ export default function OverviewPage() {
     setLoading(true);
     setError(null);
     try {
-      const sessRes = await fetch("/api/auth/session");
+      const sessRes = await apiFetch("/api/auth/session");
       const sessJson = sessRes.ok ? await sessRes.json() : { user: null };
       if (!sessJson.user) {
         setAuthState("guest");
@@ -81,12 +83,12 @@ export default function OverviewPage() {
       }
       setAuthState("authed");
       const [rosterRes, bpRes, lrRes, empRes, podRes, auditRes] = await Promise.all([
-        fetch(`/api/rosters?month=${month}`),
-        fetch("/api/brand-processes"),
-        fetch("/api/leaves"),
-        fetch("/api/employees"),
-        fetch("/api/pods"),
-        sessJson.user.role === "manager" ? fetch("/api/audit") : Promise.resolve(null),
+        apiFetch(`/api/rosters?month=${month}`),
+        apiFetch("/api/brand-processes"),
+        apiFetch("/api/leaves"),
+        apiFetch("/api/employees"),
+        apiFetch("/api/pods"),
+        sessJson.user.role === "manager" ? apiFetch("/api/audit") : Promise.resolve(null),
       ]);
       if (!rosterRes.ok) throw new Error("Failed to load roster overview");
       const rosterJson = await rosterRes.json();
@@ -101,7 +103,7 @@ export default function OverviewPage() {
       let coverageResults = [];
       let entries = [];
       if (rosterJson.roster.currentVersionId) {
-        const vRes = await fetch(`/api/versions/${rosterJson.roster.currentVersionId}`);
+        const vRes = await apiFetch(`/api/versions/${rosterJson.roster.currentVersionId}`);
         if (vRes.ok) {
           const vJson = await vRes.json();
           version = vJson.version;
@@ -142,7 +144,7 @@ export default function OverviewPage() {
     setGenerating(true);
     setError(null);
     try {
-      const res = await fetch(`/api/rosters/${data.roster.id}/generate`, {
+      const res = await apiFetch(`/api/rosters/${data.roster.id}/generate`, {
         method: "POST",
       });
       if (!res.ok) {

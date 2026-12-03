@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "@/lib/api-fetch";
+
 import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Button, ErrorBanner } from "@/components/ui";
@@ -60,11 +62,11 @@ export default function TeamPage() {
   const load = useCallback(async () => {
     try {
       const [pRes, eRes, aRes, bpRes, lRes] = await Promise.all([
-        fetch("/api/pods"),
-        fetch("/api/employees"),
-        fetch("/api/assignments"),
-        fetch("/api/brand-processes"),
-        fetch("/api/leaves"),
+        apiFetch("/api/pods"),
+        apiFetch("/api/employees"),
+        apiFetch("/api/assignments"),
+        apiFetch("/api/brand-processes"),
+        apiFetch("/api/leaves"),
       ]);
       const [pJson, eJson, aJson, bpJson, lJson] = await Promise.all([
         pRes.json(),
@@ -95,7 +97,7 @@ export default function TeamPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/employees", {
+      const res = await apiFetch("/api/employees", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code, name, podId }),
