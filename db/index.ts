@@ -26,7 +26,12 @@ function createDb(): DbInstance {
     return drizzlePglite(client, { schema }) as unknown as DbInstance;
   }
 
-  const pool = new Pool({ connectionString: url });
+  const pool = new Pool({
+    connectionString: url,
+    keepAlive: true,
+    connectionTimeoutMillis: 15000,
+    idleTimeoutMillis: 30000,
+  });
   globalForDb.__rotabasePool = pool;
   return drizzlePg(pool, { schema });
 }
