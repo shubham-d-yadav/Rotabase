@@ -284,4 +284,36 @@ describe("Seed & Scheduling Engine Suite", () => {
     expect(val.conflicts.some((c) => c.code === "CAPACITY_EXCEEDED")).toBe(true);
     expect(val.conflicts.some((c) => c.code === "OVERLAP_ALLOCATION")).toBe(true);
   });
+
+  it("Check 4: E25 daily allocation total never exceeds 1.0 in Dec 2026 & Jan 2027 with 0 CAPACITY_EXCEEDED/OVERLAP_ALLOCATION", async () => {
+    for (const month of ["2026-12", "2027-01"]) {
+      const mInput = month === "2026-12" ? input : await loadEngineInputFromDb(month);
+      const out = generateRoster(mInput);
+      const e25 = mInput.employees.find((e) => e.code === "E25")!;
+      const e25Entries = out.entries.filter((e) => e.employeeId === e25.id);
+
+      const overLimit: Array<{ date: string; total: number }> = [];
+      const activeCoverDates: Array<{ date: string; total: number; brands: string[] }> = [];
+      for (const ent of e25Entries) {
+        const total = Number(ent.allocations.reduce((s, a) => s + a.loadUnits, 0).toFixed(4));
+        if (total > 0) {
+          activeCoverDates.push({
+            date: ent.date,
+            total,
+            brands: ent.allocations.map((a) => `${a.brandCode}-${a.processCode}`),
+          });
+        }
+        if (total > 1.0 + 1e-6) {
+          overLimit.push({ date: ent.date, total });
+        }
+      }
+      console.log(`E25 ${month} active cover days:`, activeCoverDates.length, "overLimit:", overLimit);
+      expect(overLimit).toEqual([]);
+      expect(
+        out.validation.conflicts.filter(
+          (c) => c.code === "CAPACITY_EXCEEDED" || c.code === "OVERLAP_ALLOCATION"
+        )
+      ).toEqual([]);
+    }
+  });
 });
