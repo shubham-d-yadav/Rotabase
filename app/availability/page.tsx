@@ -1,5 +1,7 @@
 "use client";
 
+import { getDefaultDateInMonth, getDefaultMonth } from "@/lib/months";
+
 import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { AvailabilityCalendar } from "@/components/AvailabilityCalendar";
@@ -43,7 +45,7 @@ export default function AvailabilityPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const [holDate, setHolDate] = useState("2026-12-31");
+  const [holDate, setHolDate] = useState(() => getDefaultDateInMonth(getDefaultMonth()));
   const [holName, setHolName] = useState("");
 
   const load = useCallback(async () => {

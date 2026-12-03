@@ -32,11 +32,8 @@ export function isValidUuid(val: string | null | undefined): val is string {
   return typeof val === "string" && UUID_RE.test(val);
 }
 
-export function isValidMonth(val: string | null | undefined): val is string {
-  if (typeof val !== "string" || !/^\d{4}-\d{2}$/.test(val)) return false;
-  const month = Number(val.slice(5, 7));
-  return month >= 1 && month <= 12;
-}
+import { isValidMonth } from "./months";
+export { isValidMonth };
 
 export function isValidDate(val: string | null | undefined): val is string {
   if (typeof val !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return false;

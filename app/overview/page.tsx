@@ -1,5 +1,7 @@
 "use client";
 
+import { useMonthSelection } from "@/lib/use-months";
+
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
@@ -60,7 +62,7 @@ export default function OverviewPage() {
   const [authState, setAuthState] = useState<"checking" | "guest" | "authed">(
     "checking"
   );
-  const [month, setMonth] = useState("2026-12");
+  const { month, setMonth, monthOptions } = useMonthSelection();
   const [data, setData] = useState<OverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -238,8 +240,11 @@ export default function OverviewPage() {
             onChange={(e) => setMonth(e.target.value)}
             className="px-2.5 py-1.5 text-[13px] font-mono-data bg-white border border-[#D4D8D1] rounded-[4px]"
           >
-            <option value="2026-12">2026-12 (Dec 2026)</option>
-            <option value="2027-01">2027-01 (Jan 2027)</option>
+            {monthOptions.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
           </select>
           <Button variant="secondary" onClick={load} loading={loading}>
             <RefreshCw className="w-3.5 h-3.5" />

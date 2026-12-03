@@ -1,5 +1,8 @@
 "use client";
 
+import { getDefaultDateInMonth } from "@/lib/months";
+import { useMonthSelection } from "@/lib/use-months";
+
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
@@ -46,13 +49,13 @@ interface ImpactReport {
 
 function ImpactContent() {
   const searchParams = useSearchParams();
-  const [month, setMonth] = useState("2026-12");
+  const { month, setMonth, monthOptions } = useMonthSelection();
   const [rosterId, setRosterId] = useState<string | null>(null);
   const [versionId, setVersionId] = useState<string | null>(null);
   const [employees, setEmployees] = useState<Array<{ id: string; code: string; name: string }>>([]);
   const [employeeId, setEmployeeId] = useState(searchParams.get("employeeId") || "");
-  const [dateFrom, setDateFrom] = useState(searchParams.get("dateFrom") || "2026-12-09");
-  const [dateTo, setDateTo] = useState(searchParams.get("dateTo") || "2026-12-09");
+  const [dateFrom, setDateFrom] = useState(searchParams.get("dateFrom") || getDefaultDateInMonth(month));
+  const [dateTo, setDateTo] = useState(searchParams.get("dateTo") || getDefaultDateInMonth(month));
   const [type, setType] = useState<"leave" | "unavailability">("leave");
   const [report, setReport] = useState<ImpactReport | null>(null);
   const [diffCount, setDiffCount] = useState<number | null>(null);
@@ -172,8 +175,11 @@ function ImpactContent() {
             onChange={(e) => setMonth(e.target.value)}
             className="w-full px-2.5 py-1.5 text-[13px] font-mono-data border border-[#D4D8D1] rounded-[4px]"
           >
-            <option value="2026-12">2026-12</option>
-            <option value="2027-01">2027-01</option>
+            {monthOptions.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
           </select>
         </div>
         <div>
@@ -236,7 +242,7 @@ function ImpactContent() {
       {!report && (
         <EmptyState
           title="Run a Change Impact simulation"
-          description="Select an employee (e.g. E01 on 2026-12-09 or E05 on 2026-12-12) and click Analyze to preview affected brand-processes and ranked backups."
+          description="Select an employee and date range, then click Analyze to preview affected brand-processes and ranked backups."
         />
       )}
 

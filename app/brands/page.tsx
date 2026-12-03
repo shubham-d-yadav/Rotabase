@@ -1,5 +1,7 @@
 "use client";
 
+import { useMonthSelection } from "@/lib/use-months";
+
 import React, { useCallback, useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Button, ErrorBanner } from "@/components/ui";
@@ -187,13 +189,15 @@ export default function BrandsPage() {
     }
   }
 
+  const { month } = useMonthSelection();
+
   async function togglePreview(bpId: string) {
     if (previewBpId === bpId) {
       setPreviewBpId(null);
       return;
     }
     setPreviewBpId(bpId);
-    const res = await fetch(`/api/brand-processes/${bpId}/coverage?month=2026-12`);
+    const res = await fetch(`/api/brand-processes/${bpId}/coverage?month=${month}`);
     if (res.ok) {
       const j = await res.json();
       setPreviewDays(j.preview ?? []);

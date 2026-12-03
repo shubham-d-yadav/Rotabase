@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, brandProcesses, brands, processes, coverageRequirements, holidays, operatingDayRules } from "@/db";
-import { apiError, requireUser } from "@/lib/api-utils";
+import { apiError, isValidMonth, requireUser } from "@/lib/api-utils";
+import { getDefaultMonth } from "@/lib/months";
 import { getMonthDates, resolveDemand } from "@/engine";
 import { logAudit, markCurrentDraftNeedsRevalidation } from "@/services/roster-service";
 
@@ -24,7 +25,11 @@ export async function GET(
   const auth = await requireUser(req);
   if ("response" in auth) return auth.response;
   const { id } = await context.params;
-  const month = new URL(req.url).searchParams.get("month") || "2026-12";
+  const rawMonth = new URL(req.url).searchParams.get("month");
+  const month = rawMonth ?? getDefaultMonth();
+  if (!isValidMonth(month)) {
+    return apiError(400, "Invalid month format YYYY-MM");
+  }
 
   const [bp] = await db.select().from(brandProcesses).where(eq(brandProcesses.id, id));
   if (!bp) return apiError(404, "Brand-process not found");

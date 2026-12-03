@@ -1,5 +1,7 @@
 "use client";
 
+import { useMonthSelection } from "@/lib/use-months";
+
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/AppShell";
@@ -42,7 +44,7 @@ interface AuditRow {
 }
 
 export default function VersionsPage() {
-  const [month, setMonth] = useState("2026-12");
+  const { month, setMonth, monthOptions } = useMonthSelection();
   const [versions, setVersions] = useState<VersionRow[]>([]);
   const [audit, setAudit] = useState<AuditRow[]>([]);
   const [rosterStatus, setRosterStatus] = useState("draft");
@@ -258,8 +260,11 @@ export default function VersionsPage() {
           onChange={(e) => setMonth(e.target.value)}
           className="px-2.5 py-1.5 text-[13px] font-mono-data bg-white border border-[#D4D8D1] rounded-[4px]"
         >
-          <option value="2026-12">2026-12</option>
-          <option value="2027-01">2027-01</option>
+          {monthOptions.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
         </select>
       }
     >

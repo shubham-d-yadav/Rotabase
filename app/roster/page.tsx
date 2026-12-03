@@ -1,5 +1,7 @@
 "use client";
 
+import { useMonthSelection } from "@/lib/use-months";
+
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import {
@@ -135,7 +137,7 @@ const STATE_CHIP: Record<
 };
 
 export default function RosterPage() {
-  const [month, setMonth] = useState("2026-12");
+  const { month, setMonth, monthOptions } = useMonthSelection();
   const [viewKind, setViewKind] = useState<ViewKind>("company");
   const [refId, setRefId] = useState<string>("");
   const [search, setSearch] = useState("");
@@ -603,8 +605,11 @@ export default function RosterPage() {
             onChange={(e) => setMonth(e.target.value)}
             className="px-2.5 py-1.5 text-[13px] font-mono-data bg-white border border-[#DDD8CC] rounded-[4px]"
           >
-            <option value="2026-12">2026-12</option>
-            <option value="2027-01">2027-01</option>
+            {monthOptions.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
           </select>
           {data && (
             <StatusChip
